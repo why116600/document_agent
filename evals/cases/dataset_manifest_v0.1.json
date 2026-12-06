@@ -1,0 +1,78 @@
+{
+  "dataset_version": "v0.1",
+  "frozen_at": "2026-12-07T01:23:27.746099+08:00",
+  "dataset_file": "evals/cases/document_agent_v0.1.json",
+  "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
+  "counts": {
+    "total_cases": 18,
+    "core_structured_cases": 15,
+    "smoke_cases": 10,
+    "extended_boundary_cases": 3,
+    "total_claims": 48,
+    "total_evidence_requirements": 28
+  },
+  "separation_policy": "Smoke cases (is_smoke=True) check main-flow stability; quality reports separate core vs smoke denominators.",
+  "core_case_ids": [
+    "CP-001",
+    "CP-002",
+    "CP-003",
+    "CP-004",
+    "CP-005",
+    "CP-007",
+    "CP-008",
+    "CP-009",
+    "CP-010",
+    "CP-011",
+    "CP-012",
+    "SK-003",
+    "SK-004",
+    "KG-WORD",
+    "KG-NO-MATCH"
+  ],
+  "smoke_case_ids": [
+    "CP-002",
+    "CP-003",
+    "CP-007",
+    "CP-008",
+    "CP-009",
+    "CP-010",
+    "CP-012",
+    "SK-004",
+    "KG-WORD",
+    "KG-NO-MATCH"
+  ],
+  "extended_case_ids": [
+    "CP-006",
+    "KG-UNAVAILABLE",
+    "KG-WORD-DOWN"
+  ],
+  "stratification": {
+    "task_mode": {
+      "新建": 9,
+      "问答": 3,
+      "改写": 2,
+      "局部修改": 3,
+      "格式": 1
+    },
+    "mechanism": {
+      "检索+生成约束": 6,
+      "检索+验收": 4,
+      "生成策略": 5,
+      "验收": 1,
+      "Skill+检索+验收": 1,
+      "检索": 1
+    },
+    "difficulty": {
+      "多点": 8,
+      "冲突": 2,
+      "单点": 7,
+      "长文": 1
+    },
+    "evidence_condition": {
+      "充足": 4,
+      "冲突": 3,
+      "不足": 5,
+      "无外部证据": 6
+    }
+  }
+}
