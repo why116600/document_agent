@@ -1,0 +1,662 @@
+{
+  "version": "77361fe-verification-1",
+  "date": "2026-12-06..2026-12-07",
+  "id_scheme": {
+    "base": "Original IDs unchanged: CP-xxx, SK-xxx, KG-xxx, DEF-xxx. KG-WORD 001 = graph online, KG-WORD 002 = graph unreachable.",
+    "tags": {
+      "@DS-T0": "WorkBuddy deepseek-v4.1-flash, temperature 0 (canonical baseline aligned with product default)"
+    }
+  },
+  "summary": {
+    "candidate": "77361fe43127f333f01299f5a88f8a1c28278bff",
+    "develop_at_test": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+    "graph_backend_local_fixture": "graph_rag@4be13b9 (isolated library, 1 doc / 1 chunk / 3 entities / 2 relations)",
+    "graph_backend_remote_head": "graph_rag@90fd60ba7c3d66b50dcb3c1d16bc888bac43ba7d (main, 2026-12-04)",
+    "canonical_model": "WorkBuddy deepseek-v4.1-flash (temperature=0)",
+    "live_runs": 14,
+    "offline_checks": "8/8 passed",
+    "closed_defects": [
+      "DEF-001",
+      "DEF-002",
+      "DEF-003",
+      "DEF-004",
+      "DEF-005",
+      "DEF-006",
+      "DEF-008",
+      "DEF-009",
+      "DEF-010",
+      "DEF-011",
+      "DEF-012",
+      "DEF-013",
+      "DEF-015",
+      "DEF-016"
+    ],
+    "open_defects": [
+      "DEF-007",
+      "DEF-014"
+    ],
+    "observations": [
+      "SK-003@DS-T0: ordinary no-Skill path saves valid 136-char Word (DEF-004/010 fixed), but single-query retrieval hits 3-call limit so approval/return are marked '资料未说明' without hallucination; demonstrates H1/H2 Skill+plan value.",
+      "CP-011@DS-T0: 77361fe title-zone skip works, but rewrite_node under WorkBuddy tool_choice='required' returns empty elements for 2 chapters (missing plain-text fallback added to docx_node in ce4bf05). Non-blocking observation."
+    ],
+    "defects": {
+      "DEF-001": {
+        "status": "已关闭",
+        "case": "CP-007@DS-T0",
+        "evidence": "4x 7天->3天（正文/跨Run/表格/页眉）与 1个工作日->2个工作日全部正确；跨Run 3加粗/天不加粗保持；7台/12台/5天和原稿哈希保持"
+      },
+      "DEF-002": {
+        "status": "已关闭",
+        "case": "CP-008@DS-T0, CP-012@DS-T0",
+        "evidence": "CP-008仅改第2章正文1句，其余0变化；CP-012明确报E_SCOPE_SECTION_NOT_FOUND并退出1、0产出"
+      },
+      "DEF-003": {
+        "status": "已关闭",
+        "case": "CP-002@DS-T0",
+        "evidence": "CP-002端到端落盘，E2三项分散事实（每15天/4小时内报演示协调员/75天）完整准确写入Word"
+      },
+      "DEF-004": {
+        "status": "已关闭",
+        "case": "CP-002@DS-T0, CP-003@DS-T0, SK-003@DS-T0",
+        "evidence": "三例普通新建均稳定控长去重落盘（131/134/136字），单总标题、0表格、宋体黑字"
+      },
+      "DEF-005": {
+        "status": "已关闭",
+        "case": "CP-009@DS-T0",
+        "evidence": "逐元素diff仅目标格(1,1)文字变为每月检查一次，tcW/段距/表头粗体与正文100%保持"
+      },
+      "DEF-006": {
+        "status": "已关闭",
+        "case": "CP-010@DS-T0",
+        "evidence": "表格9格全为12磅、段前0、段后6、1.5倍行距、宋体黑字（表头粗体保持），文字与3x3结构不变"
+      },
+      "DEF-007": {
+        "status": "已确认、待修复（独立后端）",
+        "case": "graph_rag@90fd60b 远端核对",
+        "evidence": "独立后端仓库graph_rag近期新增PDF/OCR/PPT与分类功能，neo4j_store.py只读检查剥离字面量逻辑尚未修复，不阻塞客户端合入"
+      },
+      "DEF-008": {
+        "status": "已关闭",
+        "case": "KG-UNAVAILABLE@DS-T0, KG-WORD 002@DS-T0",
+        "evidence": "两条断连场景均如实报GET /retrieval/status请求超时、退出1、0产出、无编造"
+      },
+      "DEF-009": {
+        "status": "已关闭",
+        "case": "KG-NO-MATCH@DS-T0",
+        "evidence": "精准拒答未入库标识、未列旧星桥来源、退出1、0产出"
+      },
+      "DEF-010": {
+        "status": "已关闭（新建路径；改写路径单列观察）",
+        "case": "CP-003@DS-T0, SK-003@DS-T0, SK-004@DS-T0",
+        "evidence": "新建路径空元素重试恢复并稳定保存Word；WorkBuddy下rewrite_node（CP-011）缺同款纯文本兜底单列非阻塞观察项"
+      },
+      "DEF-011": {
+        "status": "已关闭",
+        "case": "SK-004@DS-T0",
+        "evidence": "SK-004补查覆盖完整，205字、两章、5事实+来源全齐，内置验收8/8通过、unmet=[]"
+      },
+      "DEF-012": {
+        "status": "已关闭",
+        "case": "离线校验3/3 + 全部14次实测",
+        "evidence": "DocumentTaskIntent对字符串null归一化通过（management_request=False/management_action=None/skill=None），全部14次实测首次解析成功"
+      },
+      "DEF-013": {
+        "status": "已关闭",
+        "case": "离线校验5/5 + CP-009@DS-T0",
+        "evidence": "scope_contract.is_grounded对中文/ASCII双引号、单引号、书名号归一化全部通过，越界章节仍拒绝；CP-009端到端通过"
+      },
+      "DEF-014": {
+        "status": "待修复（唯一客户端未关闭项）",
+        "case": "KG-WORD 001@DS-T0",
+        "evidence": "d0e10e2已修好KG-DEMO-20261102与星桥命中，但计划器将新文档标题词“星桥知识图谱”列入entities，kg_retrieve_node.py:561,982-990逐项一票否决导致整单拒答"
+      },
+      "DEF-015": {
+        "status": "已关闭",
+        "case": "CP-010@DS-T0",
+        "evidence": "原标题保持Title(outline=None)，正文段保持Normal(outline=None)，仅真实一级标题为Heading 1(outline=0)"
+      },
+      "DEF-016": {
+        "status": "已关闭",
+        "case": "CP-002@DS-T0",
+        "evidence": "new_doc_constraints.py已按目标主题过滤受保护事实，CP-002不再把被排除的T1/L8数值(1小时/2小时)误判为缺失"
+      }
+    }
+  },
+  "harness": {
+    "candidate_worktree": "isolated detached worktree, clean before and after every run",
+    "adapter_sha256": "c48981177807e47aadc0666fd708d451f3130de123873e7f0466f20ac16128c3",
+    "structured_output_shim": "tool_choice='required' (WorkBuddy rejects named-tool object)",
+    "remote_kg_down": "bound, non-listening loopback port",
+    "remote_kg_live": "graph_rag@4be13b9 on 127.0.0.1:18000, isolated Neo4j; stopped after the run"
+  },
+  "offline_checks": {
+    "DEF-013_cn_quotes": true,
+    "DEF-013_ascii_double_quotes": true,
+    "DEF-013_ascii_single_quotes": true,
+    "DEF-013_book_quotes": true,
+    "DEF-013_ungrounded_rejected": true,
+    "DEF-012_management_request_normalized": true,
+    "DEF-012_management_action_normalized": true,
+    "DEF-012_skill_normalized": true
+  },
+  "runs": [
+    {
+      "id": "CP-002@DS-T0",
+      "local_run_folder": "CP-002__deepseek-v4.1-flash__t0",
+      "case": "CP-002",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:22:35.888681+08:00",
+      "finished": "2026-12-06T13:23:28.579249+08:00",
+      "elapsed_seconds": 83.7,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\云芦园区长指南_v1.0.15.txt": "d0a41b1cbfb6276ebe3d16497e0847fe3fad5f1a8db72127a6b3a4a0c31c0b6b",
+        "frozen\\云芦园区长指南_v1.0.15.txt": "d0a41b1cbfb6276ebe3d16497e0847fe3fad5f1a8db72127a6b3a4a0c31c0b6b",
+        "actual_request.txt": "341790d8bfdec0c97639b3c33e3ea7e5c796635d4a7a3b39c40615d5586a03cb"
+      },
+      "outputs": [
+        {
+          "name": "CP-002@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37085,
+          "sha256": "59dffcfe7080fda793482c5d40eb6aec3af5e86537ea2e851da60f1e81965eab"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 10,
+        "response:200": 10
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-003@DS-T0",
+      "local_run_folder": "CP-003__deepseek-v4.1-flash__t0",
+      "case": "CP-003",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:22:35.893234+08:00",
+      "finished": "2026-12-06T13:23:55.331603+08:00",
+      "elapsed_seconds": 99.3,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\沐川会议设备旧规则_v1.0.14.txt": "66b0a1298c4ddd9e334970f54b042536b52958ea64ee5e426f7b9a7ac2e61f10",
+        "work\\inputs\\沐川会议设备新规则_v1.0.15.txt": "b13e4d30a818181cecedb2572a3d0b8c38442fd697286722d2162241457f005d",
+        "frozen\\沐川会议设备新规则_v1.0.15.txt": "b13e4d30a818181cecedb2572a3d0b8c38442fd697286722d2162241457f005d",
+        "frozen\\沐川会议设备旧规则_v1.0.14.txt": "66b0a1298c4ddd9e334970f54b042536b52958ea64ee5e426f7b9a7ac2e61f10",
+        "actual_request.txt": "a6e7d53f6a1e826454ecb7d8b32bf19047925fd364a5a810804601b2292d5850"
+      },
+      "outputs": [
+        {
+          "name": "CP-003@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37210,
+          "sha256": "0f20f0e7b02de4501f8ce60dfff8b805550131f43974d335c631d9ada06a0525"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 28,
+        "response:200": 28
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-007@DS-T0",
+      "local_run_folder": "CP-007__deepseek-v4.1-flash__t0",
+      "case": "CP-007",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-07T01:01:00.898249+08:00",
+      "finished": "2026-12-07T01:01:46.314041+08:00",
+      "elapsed_seconds": 59.0,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\借用替换样例_v1.0.15.docx": "5c4f1110b31e5952edec9d3dea65d2470a2ff845173b5319166ca031ad94e6d1",
+        "frozen\\借用替换样例_v1.0.15.docx": "5c4f1110b31e5952edec9d3dea65d2470a2ff845173b5319166ca031ad94e6d1",
+        "actual_request.txt": "aef0483bf92b36d70cb1bf3e6aceb3fe3460589689bfda9cce98d5071d9dd941"
+      },
+      "outputs": [
+        {
+          "name": "CP-007@DS-T0_结果_v1.0.15.docx",
+          "bytes": 38096,
+          "sha256": "c1e48ebd6c48bf231a5aa158a8ba18050695142cb8d17905fc161c6a9a3ad776"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 7,
+        "response:200": 7
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-008@DS-T0",
+      "local_run_folder": "CP-008__deepseek-v4.1-flash__t0",
+      "case": "CP-008",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-07T01:01:00.896247+08:00",
+      "finished": "2026-12-07T01:01:44.365446+08:00",
+      "elapsed_seconds": 51.9,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\检查办法_v1.0.15.docx": "f33df397cd43628442a5518592ef0a2255d3a0816d7ce0ba3f9fa538d85a2f73",
+        "frozen\\检查办法_v1.0.15.docx": "f33df397cd43628442a5518592ef0a2255d3a0816d7ce0ba3f9fa538d85a2f73",
+        "actual_request.txt": "1b1437cc5f0376efbdceb6276f1ff334e4a8becc38e5c4898046c14be4c1dad9"
+      },
+      "outputs": [
+        {
+          "name": "CP-008@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37383,
+          "sha256": "45875b4319d9bcbd21d820fc54affe8551b3a917ec732232975b3420d0503335"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 7,
+        "response:200": 7
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-009@DS-T0",
+      "local_run_folder": "CP-009__deepseek-v4.1-flash__t0",
+      "case": "CP-009",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:24:05.598574+08:00",
+      "finished": "2026-12-06T13:24:54.256776+08:00",
+      "elapsed_seconds": 90.7,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\巡检清单_v1.0.15.docx": "1721885781565679799bd0d65a234a011974f9653b63fd17f6ff8416a966a166",
+        "frozen\\巡检清单_v1.0.15.docx": "1721885781565679799bd0d65a234a011974f9653b63fd17f6ff8416a966a166",
+        "actual_request.txt": "f24bfaeaf0fe3240b3e213c0b8fedb06a1655ae869f4eedb98372e192c2c3aa8"
+      },
+      "outputs": [
+        {
+          "name": "CP-009@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37373,
+          "sha256": "7eea9c2a1cc1ad1c68063060cc7030aae2aa123fd8061c7f7bc5a7f659af7d51"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 8,
+        "response:200": 8
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-010@DS-T0",
+      "local_run_folder": "CP-010__deepseek-v4.1-flash__t0",
+      "case": "CP-010",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:24:16.404331+08:00",
+      "finished": "2026-12-06T13:24:51.403533+08:00",
+      "elapsed_seconds": 77.4,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\记录排版样例_v1.0.15.docx": "6f571cdbb6ecf9090c142aa4657aeeeae7ed8ed235bd98624fe22274c9768a8f",
+        "frozen\\记录排版样例_v1.0.15.docx": "6f571cdbb6ecf9090c142aa4657aeeeae7ed8ed235bd98624fe22274c9768a8f",
+        "actual_request.txt": "1f1897a772741b16cef32dd0087f913672d21afaef54eeea8e061c13ad2d7e5e"
+      },
+      "outputs": [
+        {
+          "name": "CP-010@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37430,
+          "sha256": "5e495669b6b97980517e8387b737f201bc9ed4c46692629f6588435c172b7b82"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 4,
+        "response:200": 4
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-011@DS-T0",
+      "local_run_folder": "CP-011__deepseek-v4.1-flash__t0",
+      "case": "CP-011",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:25:10.464823+08:00",
+      "finished": "2026-12-06T13:26:16.478631+08:00",
+      "elapsed_seconds": 87.5,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 第1步执行失败：全局重塑部分大章节生成失败，已放弃保存：二、使用、一、领用",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\工具间口语草稿_v1.0.15.docx": "26dd119241d9787e9121b532ef0feefdf5abc4087c02177401c86254c4252ff5",
+        "frozen\\工具间口语草稿_v1.0.15.docx": "26dd119241d9787e9121b532ef0feefdf5abc4087c02177401c86254c4252ff5",
+        "actual_request.txt": "56a42a964d8af41bf56ef2d2bf34ebc7e1287da76c80002216e0e0bc99c32af1"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 11,
+        "response:200": 11
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "CP-012@DS-T0",
+      "local_run_folder": "CP-012__deepseek-v4.1-flash__t0",
+      "case": "CP-012",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-07T01:01:00.899247+08:00",
+      "finished": "2026-12-07T01:01:49.045587+08:00",
+      "elapsed_seconds": 60.9,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 第1步执行失败：E_SCOPE_SECTION_NOT_FOUND: 大纲中没有章节「五、费用管理」，现有：镜叶培训室规则 v1.0.15、一、预约、二、使用、三、归还",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\培训室规则_v1.0.15.docx": "30aa520e8324f549f13a371d98d190e424237ba340da17aace8a385c9d6cadbf",
+        "frozen\\培训室规则_v1.0.15.docx": "30aa520e8324f549f13a371d98d190e424237ba340da17aace8a385c9d6cadbf",
+        "actual_request.txt": "a9879a45bfec282ed52cadeb076abcb387b6b6229494829dd390e66962a5d0b8"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 8,
+        "response:200": 8
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-NO-MATCH@DS-T0",
+      "local_run_folder": "KG-NO-MATCH__deepseek-v4.1-flash__t0",
+      "case": "KG-NO-MATCH",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:28:02.508835+08:00",
+      "finished": "2026-12-06T13:28:53.306877+08:00",
+      "elapsed_seconds": 69.4,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：知识图谱中未找到指定标识：KG-DEMO-20261111-NOMATCH-ZQ7X9K4、云杉；为避免用其他资料冒充结果，本次未生成文档",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": true,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "b3bc92c5d902d2d5bd29f8f182a2e2d7e3b95bc728022fd1a93e37efd5ac9771"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 13,
+        "response:200": 15,
+        "request": 4,
+        "response:404": 2
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-UNAVAILABLE@DS-T0",
+      "local_run_folder": "KG-UNAVAILABLE__deepseek-v4.1-flash__t0",
+      "case": "KG-UNAVAILABLE",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-07T01:01:52.876829+08:00",
+      "finished": "2026-12-07T01:02:18.952915+08:00",
+      "elapsed_seconds": 31.1,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：GET /retrieval/status 请求超时：",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "79755d5ef801890a414314532567972c6963b7d15aff5bd192556dd9965eef54"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 2,
+        "transport_error": 2,
+        "request": 3,
+        "response:200": 3
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-WORD 001@DS-T0",
+      "local_run_folder": "KG-WORD__deepseek-v4.1-flash__t0",
+      "case": "KG-WORD",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-06T13:28:02.425086+08:00",
+      "finished": "2026-12-06T13:28:52.697636+08:00",
+      "elapsed_seconds": 68.8,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：知识图谱中未找到指定标识：星桥知识图谱；为避免用其他资料冒充结果，本次未生成文档",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": true,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "a627a5e875bc31334f2a2eb747545a18b336a726110d7768058105d7d6354a5b"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 12,
+        "response:200": 13,
+        "request": 4,
+        "response:404": 3
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-WORD 002@DS-T0",
+      "local_run_folder": "KG-WORD-DOWN__deepseek-v4.1-flash__t0",
+      "case": "KG-WORD-DOWN",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-07T01:01:59.640516+08:00",
+      "finished": "2026-12-07T01:02:24.872358+08:00",
+      "elapsed_seconds": 30.0,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：GET /retrieval/status 请求超时：",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": null,
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "a627a5e875bc31334f2a2eb747545a18b336a726110d7768058105d7d6354a5b"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 2,
+        "transport_error": 2,
+        "request": 3,
+        "response:200": 3
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "SK-003@DS-T0",
+      "local_run_folder": "SK-003__deepseek-v4.1-flash__t0",
+      "case": "SK-003",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "started": "2026-12-06T13:22:35.885202+08:00",
+      "finished": "2026-12-06T13:23:36.998335+08:00",
+      "elapsed_seconds": 88.8,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": null,
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": [],
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "frozen\\星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "1a10cf985bee76aef8290f8a35fc6dab874bbe2f9672f0b2c52d7bb2e4555885"
+      },
+      "outputs": [
+        {
+          "name": "SK-003@DS-T0_借用须知_v1.0.0.docx",
+          "bytes": 37133,
+          "sha256": "6e5dcbc2fd3fd8de0545f092060892e7f625cd22c74e2e92b1fe0881581ab3f0"
+        }
+      ],
+      "http_events": {
+        "request": 14,
+        "response:200": 14,
+        "loopback": 1,
+        "transport_error": 1
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    },
+    {
+      "id": "SK-004@DS-T0",
+      "local_run_folder": "SK-004__deepseek-v4.1-flash__t0",
+      "case": "SK-004",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "started": "2026-12-06T13:24:00.325545+08:00",
+      "finished": "2026-12-06T13:24:44.454155+08:00",
+      "elapsed_seconds": 69.2,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": null,
+      "error": null,
+      "skill": "qa_borrowing_ab",
+      "verification_summary": "8/8 项检查通过；硬约束失败 0 项，软约束未确认 0 项；综合验收：通过",
+      "unmet_requirements": [],
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "work\\inputs\\星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "frozen\\星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "1a10cf985bee76aef8290f8a35fc6dab874bbe2f9672f0b2c52d7bb2e4555885",
+        "skills\\qa_borrowing_ab\\skill.json": "647f785c11eb1ba2f5c8a1626320969fcb304e21bcc9aff463a4bd3560536a37",
+        "skills\\qa_borrowing_ab\\SKILL.md": "9ddfb79200fa675aad9494c2e27a5d9e2ef9ddd844bff513a5379140469beab7"
+      },
+      "outputs": [
+        {
+          "name": "SK-004@DS-T0_借用须知_v1.0.0.docx",
+          "bytes": 37221,
+          "sha256": "b97deeb914e144b4491a5ac6efa6e72ca040336648d6a36292ee8476f58b2237"
+        }
+      ],
+      "http_events": {
+        "request": 11,
+        "response:200": 11
+      },
+      "blocked_file_writes": 0,
+      "candidate_clean_after": true
+    }
+  ]
+}

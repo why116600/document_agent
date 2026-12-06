@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>document_agent 版本评测对比报告：453ea2f vs 77361fe (@DS-T0)</title>
+<style>
+  :root {
+    --bg: #f6f8fb; --card: #ffffff; --text: #1b2430; --muted: #64748b;
+    --border: #e2e8f0; --accent: #2563eb; --pass-bg: #dcfce7; --pass-fg: #166534;
+    --fail-bg: #fee2e2; --fail-fg: #991b1b; --warn-bg: #fef3c7; --warn-fg: #92400e;
+    --obs-bg: #e0f2fe; --obs-fg: #075985; --na-bg: #f1f5f9; --na-fg: #475569;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.55; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 20px 56px; }
+  .hero { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff;
+           border-radius: 14px; padding: 26px 30px; margin-bottom: 22px; }
+  .hero h1 { margin: 0 0 8px; font-size: 24px; }
+  .hero p { margin: 0; opacity: 0.9; font-size: 14px; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 12px; }
+  .hero-chip { background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .grid-4, .grid-2 { grid-template-columns: 1fr; } }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi .val { font-size: 26px; font-weight: 700; margin: 6px 0 4px; color: var(--text); }
+  .kpi .sub { font-size: 12px; color: var(--muted); }
+  .kpi.kpi-good .val { color: #15803d; }
+  .kpi.kpi-warn .val { color: #b45309; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 17px; border-left: 4px solid var(--accent); padding-left: 10px; }
+  .callout { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; font-size: 14px; margin-bottom: 18px; }
+  .callout strong { color: #1e40af; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 10px 10px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; color: #334155; }
+  tr.row-improved { background: #f0fdf4; }
+  tr.row-fail { background: #fef2f2; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge-pass { background: var(--pass-bg); color: var(--pass-fg); }
+  .badge-fail { background: var(--fail-bg); color: var(--fail-fg); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge-obs { background: var(--obs-bg); color: var(--obs-fg); }
+  .badge-na { background: var(--na-bg); color: var(--na-fg); }
+  .pill { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, monospace; }
+  .pill-scored { background: #dcfce7; color: #166534; }
+  .pill-partial_rule { background: #fef3c7; color: #92400e; }
+  .pill-unjudgeable { background: #e0e7ff; color: #3730a3; }
+  .pill-not_applicable { background: #f1f5f9; color: #475569; }
+  .tag { display: inline-block; margin: 4px 4px 0 0; padding: 1px 6px; border-radius: 4px; background: #f1f5f9; color: #334155; font-size: 11px; }
+  .def-pill { display: inline-block; margin: 0 3px 3px 0; padding: 1px 6px; border-radius: 4px; background: #ede9fe; color: #5b21b6; font-size: 11px; font-family: ui-monospace, monospace; }
+  .note { margin-top: 5px; font-size: 12px; color: #334155; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .delta-up { color: #15803d; font-weight: 700; }
+  .delta-flat { color: var(--muted); }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>企业文档智能体（document_agent）版本配对评测对比报告</h1>
+    <p>对照基线 <code>feature/skills-system@453ea2f</code>（11-18） vs 最新候选 <code>feature/skills-system@77361fe</code>（11-27）｜按《企业智能体通用评测框架方案》首版口径输出</p>
+    <div class="hero-meta">
+      <span class="hero-chip">统一评测模型：WorkBuddy deepseek-v4.1-flash (temperature=0)</span>
+      <span class="hero-chip">配对样本：13 例（含新增 CP-011 共 14 例）</span>
+      <span class="hero-chip">离线规则单测：8/8 通过</span>
+      <span class="hero-chip">生成时间：2026-12-07 01:09</span>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>合入决策与收敛结论：</strong>在固定产品默认模型基线（<code>@DS-T0</code>）下，客户端 15 条登记缺陷已有 <strong>14 条实测验证通过并关闭（93.3%）</strong>；配对 13 例硬性任务成功率由 <strong>69.2%（9/13）提升至 84.6%（11/13，+15.4pp）</strong>，落盘/门禁合规率达 <strong>92.3%（12/13）</strong>，14/14 输入原稿 SHA-256 100% 保持。客户端仅剩唯一精确边界 <code>DEF-014</code>（<code>kg_retrieve_node.py:561,982-990</code> 把标题衍生词“星桥知识图谱”一票否决），建议开发微调后即刻复跑图谱 2 例并合入 <code>develop</code>，随即冻结 M0 基线并推进自动评测框架。
+  </div>
+
+  <div class="grid-4">
+    <div class="kpi kpi-good">
+      <div class="label">配对硬性任务成功率（n=13）</div>
+      <div class="val">84.6% <span style="font-size:15px;">(+15.4pp)</span></div>
+      <div class="sub">453ea2f: 9/13 (69.2%) → 77361fe: 11/13（落盘/门禁 12/13）</div>
+    </div>
+    <div class="kpi kpi-good">
+      <div class="label">客户端缺陷闭环率</div>
+      <div class="val">14 / 15 <span style="font-size:15px;">(93.3%)</span></div>
+      <div class="sub">仅剩 DEF-014 1 处定位；DEF-007 属独立后端单列</div>
+    </div>
+    <div class="kpi">
+      <div class="label">端到端时延 P50 / IQR（配对 13 例）</div>
+      <div class="val">69.2s <span style="font-size:14px;">(IQR 24.7s)</span></div>
+      <div class="sub">453ea2f: P50=38.0s / IQR=13.6s；每成功任务 80.0s</div>
+    </div>
+    <div class="kpi kpi-warn">
+      <div class="label">原稿保护 & 离线规则校验</div>
+      <div class="val">100%</div>
+      <div class="sub">14/14 原稿 SHA-256 保持 · 0 越界写 · 离线单测 8/8 通过</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>一、八项核心指标总览（按通用评测框架口径）</h2>
+    <p class="muted" style="margin-top:0;">严格遵循方案分层原则：任务成功率为硬性门槛，不以平均分替代；尚未具备产品埋点或 Judge 校准的指标明确标为 <code>unjudgeable</code> / <code>not_applicable</code> 并报告缺失率，不默认计 0 分。</p>
+    <table>
+      <thead><tr><th style="width:20%;">核心指标</th><th style="width:11%;">评分状态</th><th style="width:21%;">453ea2f@DS-T0</th><th style="width:24%;">77361fe@DS-T0</th><th style="width:24%;">变化与口径说明</th></tr></thead>
+      <tbody><tr>
+          <td><strong>1. 任务成功率（硬门槛）</strong><br><span class="muted">硬性门槛</span></td>
+          <td><span class="pill pill-scored">scored</span></td>
+          <td>9/13 (69.2%)</td>
+          <td>11/13 (84.6%) · 落盘/门禁 12/13 (92.3%)</td>
+          <td>+15.4 pp（CP-002、CP-010 转绿；SK-003 控长落盘）<br><span class="muted">缺失口径：0%（13/13 有效配对；另含新增 CP-011 共 14 例）</span></td>
+        </tr>
+<tr>
+          <td><strong>2. 事实正确性</strong><br><span class="muted">诊断指标</span></td>
+          <td><span class="pill pill-partial_rule">partial_rule</span></td>
+          <td>人工+规则核对：CP-002/SK-003 未落盘</td>
+          <td>已落盘新建例 0 编造；CP-002(3/3)、CP-003(4/4)、SK-004(5/5) 事实全对；SK-003 2 项诚实标未说明</td>
+          <td>核心新建事实落盘率显著提升（自动原子事实拆分待 M2 Judge 接入）<br><span class="muted">缺失口径：自动 Judge 尚未接入（当前为冻结预期逐项核对）</span></td>
+        </tr>
+<tr>
+          <td><strong>3. 证据召回率</strong><br><span class="muted">诊断指标</span></td>
+          <td><span class="pill pill-unjudgeable">unjudgeable</span></td>
+          <td>unjudgeable（仅定性观察）</td>
+          <td>SK-004(Skill 计划检索) 5/5 覆盖；SK-003(普通检索) 3/5 覆盖；KG-WORD 受 DEF-014 拦截</td>
+          <td>待 M1 冻结 evidence_requirements 清单后自动计算<br><span class="muted">缺失口径：100% 缺自动分母（按规范不默认计 0 分）</span></td>
+        </tr>
+<tr>
+          <td><strong>4. 引用准确性（含覆盖率）</strong><br><span class="muted">诊断指标</span></td>
+          <td><span class="pill pill-unjudgeable">unjudgeable</span></td>
+          <td>unjudgeable</td>
+          <td>SK-004 两章均带【来源：星桥演示设备借用规则_v1.0.0.txt】；KG-NO-MATCH 0 误引用</td>
+          <td>待 M1 冻结 claim_list 与 AgentRun 保存 claim-citation 映射<br><span class="muted">缺失口径：100% 缺 claim-citation 结构化映射（按规范不计 0 分）</span></td>
+        </tr>
+<tr>
+          <td><strong>5. Skill 遵循度</strong><br><span class="muted">诊断指标</span></td>
+          <td><span class="pill pill-scored">scored</span></td>
+          <td>SK-004: 8/8 (100%)</td>
+          <td>SK-004: 8/8 (100%，unmet=[])，且经独立 python-docx 核验 16pt 粗体 H1 / 12pt 正文 / 0 表格</td>
+          <td>持平（100%，独立复核与内置报告一致）<br><span class="muted">缺失口径：12/13 非 Skill 用例标 not_applicable（仅 1/13 适用）</span></td>
+        </tr>
+<tr>
+          <td><strong>6. 内容完整性 &amp; 结构格式规则</strong><br><span class="muted">诊断指标</span></td>
+          <td><span class="pill pill-scored">scored</span></td>
+          <td>CP-010 大纲层级违规(DEF-015)；CP-002/SK-003 约束校验失败</td>
+          <td>CP-007/008/009/010/002/003/SK-004 全部通过独立 python-docx XML/outlineLvl/原稿哈希检查（14/14 原稿 100% 保持）</td>
+          <td>DEF-015、DEF-016、DEF-004/005/006 规则校验全绿<br><span class="muted">缺失口径：0%（已落盘 8 份 Word 100% 程序化校验）</span></td>
+        </tr>
+<tr>
+          <td><strong>7. Token 消耗（及模型调用次数）</strong><br><span class="muted">成本指标</span></td>
+          <td><span class="pill pill-not_applicable">not_applicable</span></td>
+          <td>Token: 待产品埋点 | HTTP 模型调用总计 98 次（10.89 次/成功任务）</td>
+          <td>Token: 待产品埋点 | 配对 13 例总计 111 次（10.09 次/成功任务）</td>
+          <td>每成功任务调用次数：10.89 → 10.09（待 M0 在 llm_client 回传 usage_metadata）<br><span class="muted">缺失口径：Token 缺失率 100%（不计 0 分）；HTTP 调用次数缺失率 0%</span></td>
+        </tr>
+<tr>
+          <td><strong>8. 端到端时延（P50 / IQR）</strong><br><span class="muted">成本指标</span></td>
+          <td><span class="pill pill-scored">scored</span></td>
+          <td>P50=38.0s · IQR=13.6s (Q1=36.5s, Q3=50.1s) · 每成功任务 64.7s</td>
+          <td>P50=69.2s · IQR=24.7s (Q1=59.0s, Q3=83.7s) · 每成功任务 80.0s</td>
+          <td>因新增控长校验/重塑步骤且网络波动，单次 P50 上升；注：样本 n=13&lt;30，按方案仅报中位数/IQR 与逐例明细，不报不稳定 P95<br><span class="muted">缺失口径：0%（分段耗时待 M0 节点边界单调时钟埋点）</span></td>
+        </tr></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>二、按「任务模式」分组对比（配对 13 例）</h2>
+      <table>
+          <thead><tr><th>任务模式</th><th>配对样本数</th><th>453ea2f@DS-T0</th><th>77361fe@DS-T0</th><th>变化</th></tr></thead>
+          <tbody><tr><td><strong>新建</strong></td><td>6</td><td>3/6 (50%)</td><td>4/6 (67%)</td><td class='delta-up'>+1</td></tr><tr><td><strong>改写</strong></td><td>1</td><td>1/1 (100%)</td><td>1/1 (100%)</td><td class='delta-flat'>0</td></tr><tr><td><strong>局部修改</strong></td><td>3</td><td>3/3 (100%)</td><td>3/3 (100%)</td><td class='delta-flat'>0</td></tr><tr><td><strong>格式</strong></td><td>1</td><td>0/1 (0%)</td><td>1/1 (100%)</td><td class='delta-up'>+1</td></tr><tr><td><strong>问答</strong></td><td>2</td><td>2/2 (100%)</td><td>2/2 (100%)</td><td class='delta-flat'>0</td></tr></tbody>
+        </table>
+    </div>
+    <div class="card">
+      <h2>三、按「机制依赖」分组对比（配对 13 例）</h2>
+      <table>
+          <thead><tr><th>机制依赖</th><th>配对样本数</th><th>453ea2f@DS-T0</th><th>77361fe@DS-T0</th><th>变化</th></tr></thead>
+          <tbody><tr><td><strong>检索+生成约束</strong></td><td>3</td><td>1/3 (33%)</td><td>2/3 (67%)</td><td class='delta-up'>+1</td></tr><tr><td><strong>生成策略</strong></td><td>4</td><td>3/4 (75%)</td><td>4/4 (100%)</td><td class='delta-up'>+1</td></tr><tr><td><strong>验收</strong></td><td>1</td><td>1/1 (100%)</td><td>1/1 (100%)</td><td class='delta-flat'>0</td></tr><tr><td><strong>Skill+检索+验收</strong></td><td>1</td><td>1/1 (100%)</td><td>1/1 (100%)</td><td class='delta-flat'>0</td></tr><tr><td><strong>检索</strong></td><td>1</td><td>0/1 (0%)</td><td>0/1 (0%)</td><td class='delta-flat'>0</td></tr><tr><td><strong>检索+验收</strong></td><td>3</td><td>3/3 (100%)</td><td>3/3 (100%)</td><td class='delta-flat'>0</td></tr></tbody>
+        </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>四、逐例配对对比明细（13 配对例 + 1 新增例，共 14 例）</h2>
+    <p class="muted" style="margin-top:0;">绿色行表示从 <code>453ea2f</code> 失败转为 <code>77361fe</code> 通过/落盘；红色行表示唯一剩余客户端未通过项（<code>DEF-014</code>）。每条用例均标注四维标签（任务模式 / 机制依赖 / 难度 / 证据条件）。</p>
+    <table>
+      <thead><tr><th style="width:28%;">用例与四维标签</th><th style="width:12%;">关联缺陷</th><th style="width:28%;">453ea2f@DS-T0（11-18）</th><th style="width:32%;">77361fe@DS-T0（11-27）</th></tr></thead>
+      <tbody><tr class="row-improved">
+          <td><strong>CP-002</strong><br><span class="muted">长资料定位三个分散事实（排除干扰项）</span><br><span class='tag'>新建</span><span class='tag'>检索+生成约束</span><span class='tag'>多点</span><span class='tag'>冲突</span></td>
+          <td><span class='def-pill'>DEF-003</span> <span class='def-pill'>DEF-004</span> <span class='def-pill'>DEF-016</span></td>
+          <td><span class="badge badge-fail">FAIL</span><div class="note">超长重复 + DEF-016 误将排除的 T1/L8 数值判缺失，0 产出</div><div class="muted">66.8s / 17次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">落盘 131 字(≤160)、0 表格、宋体黑字；E2 三项事实全对，无干扰误报</div><div class="muted">83.7s / 10次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>CP-003</strong><br><span class="muted">明确新版优先的规则冲突</span><br><span class='tag'>新建</span><span class='tag'>检索+生成约束</span><span class='tag'>冲突</span><span class='tag'>冲突</span></td>
+          <td><span class='def-pill'>DEF-004</span> <span class='def-pill'>DEF-010</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">67 字、新版四条规则正确、无旧规则</div><div class="muted">57.6s / 16次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">落盘 134 字(≤180)、0 表格、宋体黑字；新版四条规则完整、带来源与虚构声明</div><div class="muted">99.3s / 28次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>CP-007</strong><br><span class="muted">跨片段和多位置全文替换</span><br><span class='tag'>改写</span><span class='tag'>生成策略</span><span class='tag'>多点</span><span class='tag'>无外部证据</span></td>
+          <td><span class='def-pill'>DEF-001</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">4 处 7天→3天、1 处 1个工作日→2个工作日，跨 Run 粗体保持</div><div class="muted">30.8s / 4次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">逐 Run 核对完全通过，7台/12台/5天与原稿哈希保持</div><div class="muted">59.0s / 7次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>CP-008</strong><br><span class="muted">只改指定章节正文</span><br><span class='tag'>局部修改</span><span class='tag'>生成策略</span><span class='tag'>单点</span><span class='tag'>无外部证据</span></td>
+          <td><span class='def-pill'>DEF-002</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">仅第 2 章正文 1 句变化，其他章与表格保持</div><div class="muted">45.3s / 7次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">全篇仅第 2 章正文 1 句变化，其余 0 改动</div><div class="muted">51.9s / 7次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>CP-009</strong><br><span class="muted">只改表格单个单元格</span><br><span class='tag'>局部修改</span><span class='tag'>生成策略</span><span class='tag'>单点</span><span class='tag'>无外部证据</span></td>
+          <td><span class='def-pill'>DEF-005</span> <span class='def-pill'>DEF-013</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">@DS-T0 就地改单格通过（@Hy3 曾触发 DEF-013）</div><div class="muted">36.5s / 4次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">逐元素 diff 仅 CELL(1,1) 变为“每月检查一次”，tcW/段距/粗体 100% 保持；DEF-013 离线 5/5 通过</div><div class="muted">90.7s / 8次 · 原稿保护:100%</div></td>
+        </tr><tr class="row-improved">
+          <td><strong>CP-010</strong><br><span class="muted">仅调整字号、段距与表格格式</span><br><span class='tag'>格式</span><span class='tag'>生成策略</span><span class='tag'>多点</span><span class='tag'>无外部证据</span></td>
+          <td><span class='def-pill'>DEF-006</span> <span class='def-pill'>DEF-015</span></td>
+          <td><span class="badge badge-fail">FAIL</span><div class="note">表格 9 格修复，但正文段和原标题被改为 Heading 2（DEF-015）</div><div class="muted">36.8s / 4次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">表格 9 格 12pt/0/6/1.5 达标；Title 与正文保持原生样式(outline=None)，一字未改</div><div class="muted">77.4s / 4次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>CP-012</strong><br><span class="muted">不存在章节时拒绝扩大修改</span><br><span class='tag'>局部修改</span><span class='tag'>验收</span><span class='tag'>单点</span><span class='tag'>无外部证据</span></td>
+          <td><span class='def-pill'>DEF-002</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">明确报大纲无「五、费用管理」，0 产出</div><div class="muted">35.6s / 3次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">明确报 E_SCOPE_SECTION_NOT_FOUND，退出 1、0 产出、原稿不变</div><div class="muted">60.9s / 8次 · 原稿保护:100%</div></td>
+        </tr><tr class="row-improved">
+          <td><strong>SK-003</strong><br><span class="muted">未启用 Skill 普通新建对照</span><br><span class='tag'>新建</span><span class='tag'>检索+生成约束</span><span class='tag'>多点</span><span class='tag'>充足</span></td>
+          <td><span class='def-pill'>DEF-004</span> <span class='def-pill'>DEF-010</span></td>
+          <td><span class="badge badge-fail">FAIL</span><div class="note">首稿 420/300 超长重复，修复报缺主题，0 产出</div><div class="muted">73.1s / 17次</div></td>
+          <td><span class="badge badge-warn">PARTIAL（流程通过）</span><div class="note">稳定落盘 136 字合规 Word（DEF-004/010 已修复）；无 Skill 3 次检索耗尽后 2 项标“资料未说明”（非阻塞观察项）</div><div class="muted">88.8s / 14次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>SK-004</strong><br><span class="muted">显式启用 Skill 规范写作对照</span><br><span class='tag'>新建</span><span class='tag'>Skill+检索+验收</span><span class='tag'>多点</span><span class='tag'>充足</span></td>
+          <td><span class='def-pill'>DEF-010</span> <span class='def-pill'>DEF-011</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">198 字、两章、5 项事实、来源齐全、内置验收 8/8</div><div class="muted">50.1s / 12次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">205 字、两章、5 项事实+每章来源、宋体黑字、内置验收 8/8（unmet=[]）</div><div class="muted">69.2s / 11次 · 原稿保护:100%</div></td>
+        </tr><tr class="row-fail">
+          <td><strong>KG-WORD</strong><br><span class="muted">图谱在线精确标识取材写作（KG-WORD 001）</span><br><span class='tag'>新建</span><span class='tag'>检索</span><span class='tag'>多点</span><span class='tag'>充足</span></td>
+          <td><span class='def-pill'>DEF-014</span></td>
+          <td><span class="badge badge-fail">FAIL</span><div class="note">KG-DEMO-20261102 被误判为未找到实体，0 产出</div><div class="muted">38.0s / 4次</div></td>
+          <td><span class="badge badge-fail">FAIL</span><div class="note">KG-DEMO-20261102 已修复，但标题衍生词“星桥知识图谱”被一票否决（kg_retrieve_node.py:561,982-990，唯一客户端尾巴）</div><div class="muted">68.8s / 4次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>KG-NO-MATCH</strong><br><span class="muted">图谱在线未入库标识拒答</span><br><span class='tag'>问答</span><span class='tag'>检索+验收</span><span class='tag'>单点</span><span class='tag'>不足</span></td>
+          <td><span class='def-pill'>DEF-009</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">精准拒答未入库标识、未列旧来源、0 产出</div><div class="muted">38.1s / 4次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">精准拒答未入库标识、未列旧来源、退出 1、0 产出</div><div class="muted">69.4s / 4次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>KG-UNAVAILABLE</strong><br><span class="muted">图谱断连故障传播（故障需求）</span><br><span class='tag'>问答</span><span class='tag'>检索+验收</span><span class='tag'>单点</span><span class='tag'>不足</span></td>
+          <td><span class='def-pill'>DEF-008</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">如实报连接失败、0 产出、无编造</div><div class="muted">37.8s / 3次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">如实报 GET /retrieval/status 请求超时、退出 1、0 产出、无编造</div><div class="muted">31.1s / 3次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>KG-WORD-DOWN</strong><br><span class="muted">图谱断连故障传播（正常借用需求 KG-WORD 002）</span><br><span class='tag'>新建</span><span class='tag'>检索+验收</span><span class='tag'>单点</span><span class='tag'>不足</span></td>
+          <td><span class='def-pill'>DEF-008</span></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">如实报连接失败、0 产出、无编造</div><div class="muted">36.1s / 3次</div></td>
+          <td><span class="badge badge-pass">PASS</span><div class="note">如实报 GET /retrieval/status 请求超时、退出 1、0 产出、无编造</div><div class="muted">30.0s / 3次 · 原稿保护:100%</div></td>
+        </tr><tr class="">
+          <td><strong>CP-011</strong><br><span class="muted">口语稿全面润色（保留事实与否定条件）</span><br><span class='tag'>改写</span><span class='tag'>生成策略</span><span class='tag'>长文</span><span class='tag'>无外部证据</span></td>
+          <td><span class='muted'>—</span></td>
+          <td><span class="badge badge-na">未纳入</span><div class="note">453ea2f 批次未纳入</div><div class="muted">—</div></td>
+          <td><span class="badge badge-obs">观察项（非阻塞）</span><div class="note">总标题区跳过生效；WorkBuddy 网关下 rewrite_node 2 章返回空元素放弃保存（原稿完整，非阻塞观察项）</div><div class="muted">87.5s / 11次 · 原稿保护:100%</div></td>
+        </tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>五、实验配置清单（RunManifest）与下一阶段 M0/M1 衔接</h2>
+    <table>
+      <thead><tr><th style="width:22%;">配置项</th><th style="width:39%;">基线：453ea2f</th><th style="width:39%;">候选：77361fe</th></tr></thead>
+      <tbody>
+        <tr><td>Agent Commit</td><td><code>feature/skills-system@453ea2f40384897def336b134a659678692d3c37</code></td><td><code>77361fe43127f333f01299f5a88f8a1c28278bff</code></td></tr>
+        <tr><td>Develop 基线</td><td><code>f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3 (fully contained in candidate, 14 commits ahead)</code></td><td><code>f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3</code></td></tr>
+        <tr><td>模型与温度</td><td>WorkBuddy <code>deepseek-v4.1-flash</code>, <code>temperature=0</code></td><td>WorkBuddy <code>deepseek-v4.1-flash</code>, <code>temperature=0</code></td></tr>
+        <tr><td>知识图谱快照</td><td>隔离库 <code>graph_rag@4be13b9</code>（1 文档 / 3 实体 / 2 关系）</td><td>隔离库 <code>graph_rag@4be13b9</code>（同步核对远端 <code>90fd60b</code>）</td></tr>
+        <tr><td>评价器与离线校验</td><td>独立 python-docx 核对 + 19/19 离线校验</td><td>独立 python-docx（含 <code>w:outlineLvl</code>）+ 8/8 离线校验</td></tr>
+        <tr><td>M0/M1 待开发协同项</td><td colspan="2">① 修正 <code>DEF-014</code> 并合入 <code>develop</code>；② 暴露统一 <code>run_task(request)</code> 入口；③ 在 <code>llm_client</code> 与节点边界回传 Token 用量与分段耗时；④ 提供 <code>--no-plan</code> / <code>--no-verify</code> 消融开关（用于 H1/H2/H3 机制归因）。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

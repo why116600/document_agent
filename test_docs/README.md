@@ -1,6 +1,6 @@
 # 文档测试入口 v1.0.28
 
-更新日期 2026-11-21。用虚构样例运行指定提交、核对成果、登记问题，再交给开发者修复。顶层保留三份主要文档。
+更新日期 2026-12-07。用虚构样例运行指定提交、核对成果、登记问题，再交给开发者修复。顶层保留三份主要文档。
 
 | 入口 | 用途 |
 | --- | --- |
@@ -12,9 +12,9 @@
 | [results](results/README.md) | 实际测试及两项历史探索 |
 | start本机菜单 | 日常本机启动，团队资料不含该菜单 |
 
-**最近一轮提测。** 开发 11 月 18 日提测 `feature/skills-system@453ea2f`，说明客户端 11 个缺陷已修复。11 月 21 日复测原失败例：DEF-001、002、008、011 通过，两个模型的 Skill 写作通过。普通新建仍因 DEF-004 不保存，DEF-009 的修复误拒正常图谱资料。新登记 DEF-013～015，暂不合入 develop。`@DS-T0` 对照中，CP-009（DEF-005）、CP-003 通过，DEF-014、015 照样复现，并新登记 DEF-016。 [453ea2f 核验](results/latest_run/453ea2f_verification/README.md)
+**最近一轮提测（2026-12-06～07 收敛复验）。** 针对开发 11 月 27 日提测的 `feature/skills-system@77361fe`，统一按与产品默认一致的 **`@DS-T0`（DeepSeek-V4.1-Flash 温度 0）** 主基线完成 14 次真实复验与 8 项离线复检。经审阅授权：**14 条客户端缺陷正式关闭**（DEF-001～006、008～013、015、016），仅 **DEF-014** 因计划器将输出标题派生词列入实体触发一票否决暂不能关闭；**DEF-007** 属独立后端 `graph_rag`（远端 `90fd60b` 暂未改 `neo4j_store.py`），不阻塞客户端合入。另记 `SK-003` 无 Skill 检索限额与 `CP-011` 改写纯文本兜底两项非阻塞观察项。修正 DEF-014 后即可合入 `develop` 并转入通用评测框架基线建设。 [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md)
 
-上一轮 `aa8d192` 四次写作对照见[该批报告](results/latest_run/README.md#2026-11-16-skill-候选合入前测试)。
+上一轮 `453ea2f` 核验见[453ea2f 核验](results/latest_run/453ea2f_verification/README.md)；更早 `aa8d192` 四次写作对照见[该批报告](results/latest_run/README.md#2026-11-16-skill-候选合入前测试)。
 
 日常回归以 `develop` 为主。11 月 11 日图谱回归在 `f8eaefb` 执行五次，复现 DEF-008，新登记 DEF-009。`feature/add-rewrite-function` 暂停单独测。 [图谱回归](results/latest_run/README.md#2026-11-11-develop-图谱回归与-skill-样例) · [执行安排](test_plan_v1.0.28.md#当前基线与后续执行)
 

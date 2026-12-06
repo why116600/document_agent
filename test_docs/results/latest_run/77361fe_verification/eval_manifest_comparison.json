@@ -1,0 +1,553 @@
+{
+  "schema_version": "eval-report-v0.1",
+  "generated_at": "2026-12-07T01:09:34.079253+08:00",
+  "evaluator_version": "rule-eval-v0.1 (python-docx + sha256 + offline_checks)",
+  "run_manifests": {
+    "baseline_453ea2f": {
+      "commit": "feature/skills-system@453ea2f40384897def336b134a659678692d3c37",
+      "develop_base": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3 (fully contained in candidate, 14 commits ahead)",
+      "model": "WorkBuddy deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "graph_backend": "graph_rag@4be13b9, isolated library from 2026-11-11 (1 doc, 1 chunk, 3 entities, 2 relations)",
+      "offline_checks": "19/19 passed (offline_checks.json), no model calls",
+      "paired_sample_count": 13
+    },
+    "candidate_77361fe": {
+      "commit": "77361fe43127f333f01299f5a88f8a1c28278bff",
+      "develop_base": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+      "model": "WorkBuddy deepseek-v4.1-flash (temperature=0)",
+      "temperature": 0.0,
+      "graph_backend_fixture": "graph_rag@4be13b9 (isolated library, 1 doc / 1 chunk / 3 entities / 2 relations)",
+      "graph_backend_remote_head": "graph_rag@90fd60ba7c3d66b50dcb3c1d16bc888bac43ba7d (main, 2026-12-04)",
+      "offline_checks": "8/8 passed",
+      "live_runs": 14,
+      "closed_client_defects": [
+        "DEF-001",
+        "DEF-002",
+        "DEF-003",
+        "DEF-004",
+        "DEF-005",
+        "DEF-006",
+        "DEF-008",
+        "DEF-009",
+        "DEF-010",
+        "DEF-011",
+        "DEF-012",
+        "DEF-013",
+        "DEF-015",
+        "DEF-016"
+      ],
+      "open_defects": [
+        "DEF-007",
+        "DEF-014"
+      ]
+    }
+  },
+  "headline": {
+    "paired_cases": 13,
+    "v453_strict_pass": 9,
+    "v773_strict_pass": 11,
+    "v773_gate_pass_incl_sk003": 12,
+    "client_defects_closed": 14,
+    "client_defects_total": 15,
+    "inputs_preserved_rate": "14/14 (100%)",
+    "blocked_out_of_scope_writes": 0,
+    "latency_453_paired": {
+      "n": 13,
+      "p50": 38.0,
+      "q1": 36.5,
+      "q3": 50.1,
+      "iqr": 13.6,
+      "min": 30.8,
+      "max": 73.1,
+      "sum": 582.6
+    },
+    "latency_773_paired": {
+      "n": 13,
+      "p50": 69.2,
+      "q1": 59.0,
+      "q3": 83.7,
+      "iqr": 24.7,
+      "min": 30.0,
+      "max": 99.3,
+      "sum": 880.2
+    },
+    "latency_773_all": {
+      "n": 14,
+      "p50": 69.3,
+      "q1": 59.5,
+      "q3": 86.5,
+      "iqr": 27.0,
+      "min": 30.0,
+      "max": 99.3,
+      "sum": 967.7
+    },
+    "llm_calls_453_paired": 98,
+    "llm_calls_773_paired": 111,
+    "llm_calls_773_all": 122,
+    "cost_per_success_453": {
+      "latency_s": 64.7,
+      "llm_calls": 10.89
+    },
+    "cost_per_success_773": {
+      "latency_s": 80.0,
+      "llm_calls": 10.09
+    }
+  },
+  "eight_metrics": [
+    {
+      "metric": "1. 任务成功率（硬门槛）",
+      "category": "硬性门槛",
+      "status": "scored",
+      "v453": "9/13 (69.2%)",
+      "v773": "11/13 (84.6%) · 落盘/门禁 12/13 (92.3%)",
+      "delta": "+15.4 pp（CP-002、CP-010 转绿；SK-003 控长落盘）",
+      "missing": "0%（13/13 有效配对；另含新增 CP-011 共 14 例）"
+    },
+    {
+      "metric": "2. 事实正确性",
+      "category": "诊断指标",
+      "status": "partial_rule",
+      "v453": "人工+规则核对：CP-002/SK-003 未落盘",
+      "v773": "已落盘新建例 0 编造；CP-002(3/3)、CP-003(4/4)、SK-004(5/5) 事实全对；SK-003 2 项诚实标未说明",
+      "delta": "核心新建事实落盘率显著提升（自动原子事实拆分待 M2 Judge 接入）",
+      "missing": "自动 Judge 尚未接入（当前为冻结预期逐项核对）"
+    },
+    {
+      "metric": "3. 证据召回率",
+      "category": "诊断指标",
+      "status": "unjudgeable",
+      "v453": "unjudgeable（仅定性观察）",
+      "v773": "SK-004(Skill 计划检索) 5/5 覆盖；SK-003(普通检索) 3/5 覆盖；KG-WORD 受 DEF-014 拦截",
+      "delta": "待 M1 冻结 evidence_requirements 清单后自动计算",
+      "missing": "100% 缺自动分母（按规范不默认计 0 分）"
+    },
+    {
+      "metric": "4. 引用准确性（含覆盖率）",
+      "category": "诊断指标",
+      "status": "unjudgeable",
+      "v453": "unjudgeable",
+      "v773": "SK-004 两章均带【来源：星桥演示设备借用规则_v1.0.0.txt】；KG-NO-MATCH 0 误引用",
+      "delta": "待 M1 冻结 claim_list 与 AgentRun 保存 claim-citation 映射",
+      "missing": "100% 缺 claim-citation 结构化映射（按规范不计 0 分）"
+    },
+    {
+      "metric": "5. Skill 遵循度",
+      "category": "诊断指标",
+      "status": "scored",
+      "v453": "SK-004: 8/8 (100%)",
+      "v773": "SK-004: 8/8 (100%，unmet=[])，且经独立 python-docx 核验 16pt 粗体 H1 / 12pt 正文 / 0 表格",
+      "delta": "持平（100%，独立复核与内置报告一致）",
+      "missing": "12/13 非 Skill 用例标 not_applicable（仅 1/13 适用）"
+    },
+    {
+      "metric": "6. 内容完整性 & 结构格式规则",
+      "category": "诊断指标",
+      "status": "scored",
+      "v453": "CP-010 大纲层级违规(DEF-015)；CP-002/SK-003 约束校验失败",
+      "v773": "CP-007/008/009/010/002/003/SK-004 全部通过独立 python-docx XML/outlineLvl/原稿哈希检查（14/14 原稿 100% 保持）",
+      "delta": "DEF-015、DEF-016、DEF-004/005/006 规则校验全绿",
+      "missing": "0%（已落盘 8 份 Word 100% 程序化校验）"
+    },
+    {
+      "metric": "7. Token 消耗（及模型调用次数）",
+      "category": "成本指标",
+      "status": "not_applicable",
+      "v453": "Token: 待产品埋点 | HTTP 模型调用总计 98 次（10.89 次/成功任务）",
+      "v773": "Token: 待产品埋点 | 配对 13 例总计 111 次（10.09 次/成功任务）",
+      "delta": "每成功任务调用次数：10.89 → 10.09（待 M0 在 llm_client 回传 usage_metadata）",
+      "missing": "Token 缺失率 100%（不计 0 分）；HTTP 调用次数缺失率 0%"
+    },
+    {
+      "metric": "8. 端到端时延（P50 / IQR）",
+      "category": "成本指标",
+      "status": "scored",
+      "v453": "P50=38.0s · IQR=13.6s (Q1=36.5s, Q3=50.1s) · 每成功任务 64.7s",
+      "v773": "P50=69.2s · IQR=24.7s (Q1=59.0s, Q3=83.7s) · 每成功任务 80.0s",
+      "delta": "因新增控长校验/重塑步骤且网络波动，单次 P50 上升；注：样本 n=13<30，按方案仅报中位数/IQR 与逐例明细，不报不稳定 P95",
+      "missing": "0%（分段耗时待 M0 节点边界单调时钟埋点）"
+    }
+  ],
+  "by_task_mode": [
+    {
+      "group": "新建",
+      "n": 6,
+      "v453_pass": 3,
+      "v773_pass": 4,
+      "v773_gate": 5
+    },
+    {
+      "group": "改写",
+      "n": 1,
+      "v453_pass": 1,
+      "v773_pass": 1,
+      "v773_gate": 1
+    },
+    {
+      "group": "局部修改",
+      "n": 3,
+      "v453_pass": 3,
+      "v773_pass": 3,
+      "v773_gate": 3
+    },
+    {
+      "group": "格式",
+      "n": 1,
+      "v453_pass": 0,
+      "v773_pass": 1,
+      "v773_gate": 1
+    },
+    {
+      "group": "问答",
+      "n": 2,
+      "v453_pass": 2,
+      "v773_pass": 2,
+      "v773_gate": 2
+    }
+  ],
+  "by_mechanism": [
+    {
+      "group": "检索+生成约束",
+      "n": 3,
+      "v453_pass": 1,
+      "v773_pass": 2,
+      "v773_gate": 3
+    },
+    {
+      "group": "生成策略",
+      "n": 4,
+      "v453_pass": 3,
+      "v773_pass": 4,
+      "v773_gate": 4
+    },
+    {
+      "group": "验收",
+      "n": 1,
+      "v453_pass": 1,
+      "v773_pass": 1,
+      "v773_gate": 1
+    },
+    {
+      "group": "Skill+检索+验收",
+      "n": 1,
+      "v453_pass": 1,
+      "v773_pass": 1,
+      "v773_gate": 1
+    },
+    {
+      "group": "检索",
+      "n": 1,
+      "v453_pass": 0,
+      "v773_pass": 0,
+      "v773_gate": 0
+    },
+    {
+      "group": "检索+验收",
+      "n": 3,
+      "v453_pass": 3,
+      "v773_pass": 3,
+      "v773_gate": 3
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "CP-002",
+      "paired": true,
+      "title": "长资料定位三个分散事实（排除干扰项）",
+      "task_mode": "新建",
+      "mechanism": "检索+生成约束",
+      "difficulty": "多点",
+      "evidence_condition": "冲突",
+      "defects": [
+        "DEF-003",
+        "DEF-004",
+        "DEF-016"
+      ],
+      "v453_status": "fail",
+      "v453_note": "超长重复 + DEF-016 误将排除的 T1/L8 数值判缺失，0 产出",
+      "v453_latency_s": 66.8,
+      "v453_llm_calls": 17,
+      "v773_status": "pass",
+      "v773_note": "落盘 131 字(≤160)、0 表格、宋体黑字；E2 三项事实全对，无干扰误报",
+      "v773_latency_s": 83.7,
+      "v773_llm_calls": 10,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-003",
+      "paired": true,
+      "title": "明确新版优先的规则冲突",
+      "task_mode": "新建",
+      "mechanism": "检索+生成约束",
+      "difficulty": "冲突",
+      "evidence_condition": "冲突",
+      "defects": [
+        "DEF-004",
+        "DEF-010"
+      ],
+      "v453_status": "pass",
+      "v453_note": "67 字、新版四条规则正确、无旧规则",
+      "v453_latency_s": 57.6,
+      "v453_llm_calls": 16,
+      "v773_status": "pass",
+      "v773_note": "落盘 134 字(≤180)、0 表格、宋体黑字；新版四条规则完整、带来源与虚构声明",
+      "v773_latency_s": 99.3,
+      "v773_llm_calls": 28,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-007",
+      "paired": true,
+      "title": "跨片段和多位置全文替换",
+      "task_mode": "改写",
+      "mechanism": "生成策略",
+      "difficulty": "多点",
+      "evidence_condition": "无外部证据",
+      "defects": [
+        "DEF-001"
+      ],
+      "v453_status": "pass",
+      "v453_note": "4 处 7天→3天、1 处 1个工作日→2个工作日，跨 Run 粗体保持",
+      "v453_latency_s": 30.8,
+      "v453_llm_calls": 4,
+      "v773_status": "pass",
+      "v773_note": "逐 Run 核对完全通过，7台/12台/5天与原稿哈希保持",
+      "v773_latency_s": 59.0,
+      "v773_llm_calls": 7,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-008",
+      "paired": true,
+      "title": "只改指定章节正文",
+      "task_mode": "局部修改",
+      "mechanism": "生成策略",
+      "difficulty": "单点",
+      "evidence_condition": "无外部证据",
+      "defects": [
+        "DEF-002"
+      ],
+      "v453_status": "pass",
+      "v453_note": "仅第 2 章正文 1 句变化，其他章与表格保持",
+      "v453_latency_s": 45.3,
+      "v453_llm_calls": 7,
+      "v773_status": "pass",
+      "v773_note": "全篇仅第 2 章正文 1 句变化，其余 0 改动",
+      "v773_latency_s": 51.9,
+      "v773_llm_calls": 7,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-009",
+      "paired": true,
+      "title": "只改表格单个单元格",
+      "task_mode": "局部修改",
+      "mechanism": "生成策略",
+      "difficulty": "单点",
+      "evidence_condition": "无外部证据",
+      "defects": [
+        "DEF-005",
+        "DEF-013"
+      ],
+      "v453_status": "pass",
+      "v453_note": "@DS-T0 就地改单格通过（@Hy3 曾触发 DEF-013）",
+      "v453_latency_s": 36.5,
+      "v453_llm_calls": 4,
+      "v773_status": "pass",
+      "v773_note": "逐元素 diff 仅 CELL(1,1) 变为“每月检查一次”，tcW/段距/粗体 100% 保持；DEF-013 离线 5/5 通过",
+      "v773_latency_s": 90.7,
+      "v773_llm_calls": 8,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-010",
+      "paired": true,
+      "title": "仅调整字号、段距与表格格式",
+      "task_mode": "格式",
+      "mechanism": "生成策略",
+      "difficulty": "多点",
+      "evidence_condition": "无外部证据",
+      "defects": [
+        "DEF-006",
+        "DEF-015"
+      ],
+      "v453_status": "fail",
+      "v453_note": "表格 9 格修复，但正文段和原标题被改为 Heading 2（DEF-015）",
+      "v453_latency_s": 36.8,
+      "v453_llm_calls": 4,
+      "v773_status": "pass",
+      "v773_note": "表格 9 格 12pt/0/6/1.5 达标；Title 与正文保持原生样式(outline=None)，一字未改",
+      "v773_latency_s": 77.4,
+      "v773_llm_calls": 4,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-012",
+      "paired": true,
+      "title": "不存在章节时拒绝扩大修改",
+      "task_mode": "局部修改",
+      "mechanism": "验收",
+      "difficulty": "单点",
+      "evidence_condition": "无外部证据",
+      "defects": [
+        "DEF-002"
+      ],
+      "v453_status": "pass",
+      "v453_note": "明确报大纲无「五、费用管理」，0 产出",
+      "v453_latency_s": 35.6,
+      "v453_llm_calls": 3,
+      "v773_status": "pass",
+      "v773_note": "明确报 E_SCOPE_SECTION_NOT_FOUND，退出 1、0 产出、原稿不变",
+      "v773_latency_s": 60.9,
+      "v773_llm_calls": 8,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "SK-003",
+      "paired": true,
+      "title": "未启用 Skill 普通新建对照",
+      "task_mode": "新建",
+      "mechanism": "检索+生成约束",
+      "difficulty": "多点",
+      "evidence_condition": "充足",
+      "defects": [
+        "DEF-004",
+        "DEF-010"
+      ],
+      "v453_status": "fail",
+      "v453_note": "首稿 420/300 超长重复，修复报缺主题，0 产出",
+      "v453_latency_s": 73.1,
+      "v453_llm_calls": 17,
+      "v773_status": "partial",
+      "v773_note": "稳定落盘 136 字合规 Word（DEF-004/010 已修复）；无 Skill 3 次检索耗尽后 2 项标“资料未说明”（非阻塞观察项）",
+      "v773_latency_s": 88.8,
+      "v773_llm_calls": 14,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "SK-004",
+      "paired": true,
+      "title": "显式启用 Skill 规范写作对照",
+      "task_mode": "新建",
+      "mechanism": "Skill+检索+验收",
+      "difficulty": "多点",
+      "evidence_condition": "充足",
+      "defects": [
+        "DEF-010",
+        "DEF-011"
+      ],
+      "v453_status": "pass",
+      "v453_note": "198 字、两章、5 项事实、来源齐全、内置验收 8/8",
+      "v453_latency_s": 50.1,
+      "v453_llm_calls": 12,
+      "v773_status": "pass",
+      "v773_note": "205 字、两章、5 项事实+每章来源、宋体黑字、内置验收 8/8（unmet=[]）",
+      "v773_latency_s": 69.2,
+      "v773_llm_calls": 11,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "KG-WORD",
+      "paired": true,
+      "title": "图谱在线精确标识取材写作（KG-WORD 001）",
+      "task_mode": "新建",
+      "mechanism": "检索",
+      "difficulty": "多点",
+      "evidence_condition": "充足",
+      "defects": [
+        "DEF-014"
+      ],
+      "v453_status": "fail",
+      "v453_note": "KG-DEMO-20261102 被误判为未找到实体，0 产出",
+      "v453_latency_s": 38.0,
+      "v453_llm_calls": 4,
+      "v773_status": "fail",
+      "v773_note": "KG-DEMO-20261102 已修复，但标题衍生词“星桥知识图谱”被一票否决（kg_retrieve_node.py:561,982-990，唯一客户端尾巴）",
+      "v773_latency_s": 68.8,
+      "v773_llm_calls": 4,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "KG-NO-MATCH",
+      "paired": true,
+      "title": "图谱在线未入库标识拒答",
+      "task_mode": "问答",
+      "mechanism": "检索+验收",
+      "difficulty": "单点",
+      "evidence_condition": "不足",
+      "defects": [
+        "DEF-009"
+      ],
+      "v453_status": "pass",
+      "v453_note": "精准拒答未入库标识、未列旧来源、0 产出",
+      "v453_latency_s": 38.1,
+      "v453_llm_calls": 4,
+      "v773_status": "pass",
+      "v773_note": "精准拒答未入库标识、未列旧来源、退出 1、0 产出",
+      "v773_latency_s": 69.4,
+      "v773_llm_calls": 4,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "KG-UNAVAILABLE",
+      "paired": true,
+      "title": "图谱断连故障传播（故障需求）",
+      "task_mode": "问答",
+      "mechanism": "检索+验收",
+      "difficulty": "单点",
+      "evidence_condition": "不足",
+      "defects": [
+        "DEF-008"
+      ],
+      "v453_status": "pass",
+      "v453_note": "如实报连接失败、0 产出、无编造",
+      "v453_latency_s": 37.8,
+      "v453_llm_calls": 3,
+      "v773_status": "pass",
+      "v773_note": "如实报 GET /retrieval/status 请求超时、退出 1、0 产出、无编造",
+      "v773_latency_s": 31.1,
+      "v773_llm_calls": 3,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "KG-WORD-DOWN",
+      "paired": true,
+      "title": "图谱断连故障传播（正常借用需求 KG-WORD 002）",
+      "task_mode": "新建",
+      "mechanism": "检索+验收",
+      "difficulty": "单点",
+      "evidence_condition": "不足",
+      "defects": [
+        "DEF-008"
+      ],
+      "v453_status": "pass",
+      "v453_note": "如实报连接失败、0 产出、无编造",
+      "v453_latency_s": 36.1,
+      "v453_llm_calls": 3,
+      "v773_status": "pass",
+      "v773_note": "如实报 GET /retrieval/status 请求超时、退出 1、0 产出、无编造",
+      "v773_latency_s": 30.0,
+      "v773_llm_calls": 3,
+      "v773_inputs_preserved": true
+    },
+    {
+      "case_id": "CP-011",
+      "paired": false,
+      "title": "口语稿全面润色（保留事实与否定条件）",
+      "task_mode": "改写",
+      "mechanism": "生成策略",
+      "difficulty": "长文",
+      "evidence_condition": "无外部证据",
+      "defects": [],
+      "v453_status": "not_run",
+      "v453_note": "453ea2f 批次未纳入",
+      "v453_latency_s": null,
+      "v453_llm_calls": null,
+      "v773_status": "observation",
+      "v773_note": "总标题区跳过生效；WorkBuddy 网关下 rewrite_node 2 章返回空元素放弃保存（原稿完整，非阻塞观察项）",
+      "v773_latency_s": 87.5,
+      "v773_llm_calls": 11,
+      "v773_inputs_preserved": true
+    }
+  ]
+}
