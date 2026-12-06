@@ -5,8 +5,10 @@
 | 入口 | 用途 |
 | --- | --- |
 | 本页README | 看入口、格式和提交边界 |
-| [测试计划](test_plan_v1.0.28.md) | 测什么、步骤和判定 |
-| [缺陷登记表](defect_register_v1.0.28.md) | DEF-001～DEF-016 的正误及回归状态，不设条数上限 |
+| [缺陷总览与多分支看板 (Excel)](document_agent_缺陷总览与明细.xlsx) | 面向项目组与主管的 5 表联动多维看板（总览、缺陷明细、多分支运行流水、M0 协同、编号说明） |
+| [自动评测框架 (evals)](../evals/README.md) | 18 例 M1 结构化题库、独立规则评分器与一键导出脚本 |
+| [测试计划](test_plan_v1.0.28.md) | 原 36 条总需求设计地图与待确认口径（归档参考） |
+| [缺陷登记表](defect_register_v1.0.28.md) | DEF-001～DEF-016 的文字完整留档，不设条数上限 |
 | [本轮报告与真实Word](results/latest_run/README.md) | 历史失败和当前候选对照 |
 | [samples](samples/README.md) | 12项虚构输入、中文任务、步骤与运行前预期 |
 | [results](results/README.md) | 实际测试及两项历史探索 |

@@ -127,7 +127,7 @@ def test_offline_rescore_paired_improvement():
 
 
 def test_multidimensional_excel_workbook_structure():
-    xlsx_path = OUT_DIR / "document_agent_缺陷总览与明细_77361fe.xlsx"
+    xlsx_path = ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx"
     assert xlsx_path.is_file()
     wb = openpyxl.load_workbook(str(xlsx_path), data_only=False)
     assert wb.sheetnames == ["总览看板", "缺陷明细表", "分支运行流水表", "M0开发协同与下阶段计划", "编号与字段说明"]

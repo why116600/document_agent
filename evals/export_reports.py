@@ -884,8 +884,8 @@ def main() -> None:
             "lat": p_lat,
         })
 
-    # 1. Build 5-sheet Excel Workbook
-    xlsx_path = OUT_DIR / "document_agent_缺陷总览与明细_77361fe.xlsx"
+    # 1. Build 5-sheet Excel Workbook directly under test_docs/ (single authoritative timeless filename)
+    xlsx_path = ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx"
     build_excel(xlsx_path, flow_rows, BATCH_CONFIGS, batch_stats, dataset_manifest)
 
     # 2. Write tidy multi-branch CSV
