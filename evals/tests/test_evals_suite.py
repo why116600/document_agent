@@ -130,7 +130,13 @@ def test_multidimensional_excel_workbook_structure():
     xlsx_path = ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx"
     assert xlsx_path.is_file()
     wb = openpyxl.load_workbook(str(xlsx_path), data_only=False)
-    assert wb.sheetnames == ["总览看板", "缺陷明细表", "分支运行流水表", "M0开发协同与下阶段计划", "编号与字段说明"]
+    assert wb.sheetnames == ["总览看板", "缺陷明细表", "分支运行流水表", "标准题库清单", "编号与字段说明"]
+
+    ws_bank = wb["标准题库清单"]
+    bank_headers = [ws_bank.cell(1, c).value for c in range(1, 13)]
+    for col in ("题号", "题目标题", "一句话作用（测什么）", "题库状态", "替换/迭代备注"):
+        assert col in bank_headers
+    assert ws_bank.max_row == 19  # 1 header + 18 frozen M1 cases
 
     ws_dash = wb["总览看板"]
     assert str(ws_dash["A5"].value).startswith("=COUNTA(")

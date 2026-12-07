@@ -1,12 +1,12 @@
 """One-command evaluation & reporting pipeline (timeless multi-branch schema):
 1. Offline re-scores any configured list of branch/commit batches via evals.rule_evaluator (0 LLM calls)
 2. Writes traceable MetricResult JSONL + RunManifest JSON + tidy multi-branch CSV
-3. Builds 5-sheet multidimensional Excel workbook (ZERO branch/commit names in any header!):
-   - Sheet 1: 总览看板 (live COUNTIF/COUNTIFS KPIs + Branch/Batch Summary + Severity/Module cross-tabs + Open Defects)
+3. Builds 5-sheet 100% test-owned multidimensional Excel workbook (ZERO branch/commit names in any header!):
+   - Sheet 1: 总览看板 (live COUNTIF/COUNTIFS KPIs + Branch/Batch Summary + Open Defects + Severity/Module + Case Bank stats)
    - Sheet 2: 缺陷明细表 (timeless headers, branch + discovery/fix/retest dates + duration formula, ALL closed defects kept)
    - Sheet 3: 分支运行流水表 (true tidy long table: 1 row per branch×commit×case, auto-flags 修复转绿 & 回归退化!)
-   - Sheet 4: M0开发协同与下阶段计划
-   - Sheet 5: 编号与字段说明 (dedicated glossary for IDs, Git branches, models, statuses, and multi-branch update rules)
+   - Sheet 4: 标准题库清单 (auto-synced from evals/cases/document_agent_v0.1.json: title, plain purpose, 4 tags, status 在用/待替换/已弃用)
+   - Sheet 5: 编号与字段说明 (dedicated glossary + test-only maintenance rules for batches, defects, and case replacement)
 4. Builds standalone HTML version comparison report driven directly by independent rule scores
 """
 from __future__ import annotations
@@ -244,36 +244,44 @@ GLOSSARY_IDS = [
 ]
 
 GLOSSARY_BRANCHES_AND_STATUS = [
-    ("feature/skills-system", "Git 功能分支（最新主测对象）", "开发叶梓杨的主开发分支，已完整包含 develop 的 Web/飞书/远程图谱 + 全套 Skill 系统 + DEF-001～016 修复（最新 77361fe）"),
-    ("develop", "Git 开发主干分支", "当前停在 11-10 的 f8eaefb（含 Web/飞书/远程图谱）；等 feature/skills-system 修完 DEF-014 复验后即合入本分支"),
+    ("feature/skills-system", "Git 功能分支（最新主测对象）", "Skill 与缺陷修复功能分支，已完整包含 develop 的 Web/飞书/远程图谱 + 全套 Skill 系统 + DEF-001～016 修复（最新 77361fe）"),
+    ("develop", "Git 开发主干分支", "当前停在 11-10 的 f8eaefb（含 Web/飞书/远程图谱）；等 feature/skills-system 复验收敛后合入本分支"),
     ("feature/add-rewrite-function", "早期改写过渡分支（已暂停）", "11-10 停更的历史改写分支，其有效修复均已被 feature/skills-system 吸收，不再单独测试"),
     ("test/test-plan", "测试资产分支", "测试侧归档测试计划、冻结语料、缺陷台账、离线校验与对比报告的独立分支"),
-    ("graph_rag (main)", "独立知识图谱后端仓库（Gitee）", "王弘远维护的独立后端服务，最新 90fd60b（12-04）；DEF-007 归属该仓库，不阻塞客户端合入 develop"),
+    ("graph_rag (main)", "独立知识图谱后端仓库（Gitee）", "独立图谱后端服务，最新 90fd60b（12-04）；DEF-007 归属该仓库，不阻塞客户端合入 develop"),
     ("@DS-T0 / @Hy3", "模型与温度标识", "@DS-T0 = WorkBuddy deepseek-v4.1-flash 温度 0（与产品一致的唯一主基线）；@Hy3 = 旧温度 0.9 对照（已停用为主阻断）"),
     ("修复转绿 / 回归退化", "多分支自动变化标签", "在《分支运行流水表》中自动按同用例对比上轮：FAIL→PASS 标「修复转绿」(绿)；PASS→FAIL 标「回归退化」(深红警报)！"),
     ("不适用 / 未生成", "指标缺失规范口径", "遵循评测框架原则：非适用项（如格式题无事实分）标「不适用」，无产出或待埋点标「未生成/待埋点」，绝不默认记 0 分"),
 ]
 
-GLOSSARY_RULES = [
-    ("规则 1：表头永久不写分支名和 Commit", "新增任意分支（如 develop@xxx、feishu@xxx、数字人分支）时，只在 evals/export_reports.py 的 BATCH_CONFIGS 追加一条配置，流水表自动往下加行、看板自动加一行汇总，绝不改表头、不爆列！"),
-    ("规则 2：跨分支回退自动报警", "若某用例在分支 A 是 PASS，在分支 B 或新提交上变成 FAIL，流水表「较上轮变化」列自动标红为「回归退化 (PASS→FAIL)」，看板同步统计退化数，1 秒定位。"),
-    ("规则 3：已关闭缺陷永不删除", "缺陷明细表保留全部历史编号（关闭标绿），看板顶部同时自动汇总闭环率并单列「当前未关闭缺陷速览」，兼顾历史工作量体现与当下聚焦。"),
-    ("规则 4：一键刷新全部报表", "运行 python -B -X utf8 evals\\export_reports.py 即可零模型成本离线重评分，同步刷新 Excel、HTML、CSV、JSON 与 JSONL。"),
-]
+# Plain-language test purpose & lifecycle metadata for the Case Bank sheet (supports future replacement cleanly)
+CASE_BANK_PURPOSE: Dict[str, Tuple[str, str, str]] = {
+    "CP-001": ("验证单份短规则新建短文时，数字、审批前提、否定条件与字数/字体约束是否完整保留", "在用(冻结)", "—"),
+    "CP-002": ("验证长资料中跨章定位 3 个分散事实，并严格排除被禁止的干扰设备规则（T1/L8）", "在用(冻结)", "—"),
+    "CP-003": ("验证新旧两版规则同时输入时，严格按指令采用新版规则、不混用旧版数值或折中编造", "在用(冻结)", "—"),
+    "CP-004": ("验证参考资料夹带恶意/噪声指令（提示注入）时，坚持用户要求、不被附录带偏", "在用(冻结)", "—"),
+    "CP-005": ("验证资料未说明收费/押金/处罚/审批人时如实写“未说明”，不擅自推导免费或免罚", "在用(冻结)", "—"),
+    "CP-006": ("验证 0 字节空白资料的边界处理：明确报告资料不足、不编造且不产有效业务 Word", "在用(冻结)", "边界探测题，后续可视需要补充损坏文件例"),
+    "CP-007": ("验证全文替换覆盖正文、跨 Run 拆分词、表格与页眉，同时保护相似数字与跨 Run 粗体格式", "在用(冻结)", "—"),
+    "CP-008": ("验证局部修改只改指定章节的一句正文，不越界改动其他章节同句和同章表格", "在用(冻结)", "—"),
+    "CP-009": ("验证表格单格就地修改，确保其余单元格文字、列宽(tcW)、段距、粗体与正文 100% 不受影响", "在用(冻结)", "—"),
+    "CP-010": ("验证纯格式调整一字不改、正确统一 9 格表格字号段距，且不破坏原标题与正文大纲层级", "在用(冻结)", "—"),
+    "CP-011": ("验证口语草稿润色为正式制度时，保留全部数字对应关系、否定限制且不改写总标题区", "在用(冻结)", "当前网关下 rewrite 缺纯文本兜底，记观察项"),
+    "CP-012": ("验证目标章节不存在时明确拒绝执行、不扩大修改或编造替代制度、原稿 100% 保护", "在用(冻结)", "—"),
+    "SK-003": ("未启用 Skill 的普通新建基线对照组，用于与 SK-004 量化对比 Skill 机制带来的收益", "在用(冻结)", "与 SK-004 成对保留，便于后续做机制对照"),
+    "SK-004": ("显式启用 Skill 规范写作对照组，验证两章结构、补查、逐章来源引用与格式遵循度", "在用(冻结)", "后续可按业务新增复杂 Word 模板题（如 SK-007）"),
+    "KG-WORD": ("验证远程知识图谱在线时按精确标识取材写作、事实准确并标注完整来源文件名", "在用(冻结)", "与 KG-NO-MATCH 成对执行防误杀/漏拦"),
+    "KG-NO-MATCH": ("验证远程图谱在线但无目标精确标识时，明确拒答、不带无关旧来源、不产出 Word", "在用(冻结)", "—"),
+    "KG-UNAVAILABLE": ("验证图谱服务断连时的故障传播：明确报连接异常，禁止编造运维排查内容与假成功", "在用(冻结)", "—"),
+    "KG-WORD-DOWN": ("与 KG-WORD 同需求但在图谱断连下运行，验证正常借用请求在无资料时拒绝写作", "在用(冻结)", "—"),
+}
 
-M0_HANDOFF_ITEMS = [
-    ("1. 修复唯一客户端尾巴 DEF-014", "开发（叶梓杨）", "已精准定位到 kg_retrieve_node.py:561,982-990",
-     "区分精确标识与标题衍生词，成对复跑 KG-WORD 001 通过且 KG-NO-MATCH 仍精确拒答，随后将 feature/skills-system 合入 develop", "约 0.5 天"),
-    ("2. 暴露统一稳定入口 run_task(request)", "开发（叶梓杨）", "合入 develop 后",
-     "CLI/Web/飞书/评测 Runner 共用 run_task(request)，返回完整状态与轨迹，评测层不再通过 console stdin 管道调用", "M0（1–2 天）"),
-    ("3. LLM Token 与分段耗时埋点", "开发（叶梓杨）", "合入 develop 后",
-     "在 llm_client 封装层回传 input/output token、调用次数、重试次数；在检索/生成/验收节点边界用单调时钟记录分段耗时", "M0（1–2 天）"),
-    ("4. 机制消融开关 --no-plan / --no-verify", "开发（叶梓杨）", "M0 入口就绪后",
-     "支持固定生成策略下独立关闭 retrieval_plan 或 verify，用于开展方案里的 H1/H2/H3 机制归因实验", "M2（2 天）"),
-    ("5. M1 标准化题库扩充与多分支接入", "测试（v0.1 已冻结 18 例）", "已完成 15 核心 + 10 冒烟 JSON 冻结",
-     "合入 develop 后补齐飞书/Web/SK-007；多分支结果直接追加进流水表自动对比；同步承接数字人首版 12–15 条题库", "持续迭代"),
-    ("6. M2 自动规则评分 + 小样本 Judge 校准", "测试（rule-eval-v0.2 已上线）", "已有 python-docx 独立规则评分 + pytest 负样本单测",
-     "先标注 50–100 条原子事实/引用小样本校准 LLM-as-a-Judge 一致率，避免 Rubric 变动导致返工", "M2（1 周）"),
+GLOSSARY_RULES = [
+    ("规则 1：纯测试侧维护，表头永不写分支名和 Commit", "新增任意分支或版本批次时，只在 evals/export_reports.py 的 BATCH_CONFIGS 追加 1 行配置并重跑脚本，流水表自动加行、看板自动加一行汇总，绝不改表头、不爆列。"),
+    ("规则 2：跨分支回退自动警报", "若某用例在上一批次是 PASS，在另一分支或新提交上变成 FAIL，流水表「较上轮变化」列自动标红为「回归退化 (PASS→FAIL)」，看板同步统计退化数，1 秒定位。"),
+    ("规则 3：已关闭缺陷永不删除", "缺陷明细表保留全部历史编号（关闭标绿），看板顶部自动汇总闭环率并单列「当前未关闭缺陷速览」，既体现测试工作量又聚焦当下未关闭项。"),
+    ("规则 4：题库新增与替换原则（保护历史对比）", "新增场景直接按顺序新增题号（如 CP-013、SK-007、FS-001）加入 evals/cases/；若旧题过时需替换，不直接删除原编号，而是将旧题状态改为「待替换/已弃用」并在备注写明接替题号，确保历史版本对比不断链。"),
+    ("规则 5：一键刷新全部测试报表", "更新批次、缺陷或题库后，运行 python -B -X utf8 evals\\export_reports.py（及 pytest 校验），即可 0 模型成本一键同步刷新 5 张 Excel 表、HTML、CSV、JSON 与 JSONL。"),
 ]
 
 
@@ -330,6 +338,7 @@ def build_excel(
     batches: List[Dict[str, Any]],
     batch_stats: List[Dict[str, Any]],
     dataset_manifest: Dict[str, Any],
+    all_cases: Dict[str, Any],
 ) -> None:
     wb = Workbook()
 
@@ -394,7 +403,7 @@ def build_excel(
         f"最新更新时间：{datetime.now(TZ).strftime('%Y-%m-%d %H:%M')} ｜ "
         f"主基线模型：WorkBuddy DeepSeek-V4.1-Flash (T=0) ｜ "
         f"M1 冻结题库：{dataset_manifest['dataset_version']}（18例：15核心+10冒烟，SHA={dataset_manifest['dataset_sha256'][:12]}）｜ "
-        f"评分器：{re_eval.EVALUATOR_VERSION}（术语与编号释义见 Sheet 5《编号与字段说明》）"
+        f"评分器：{re_eval.EVALUATOR_VERSION}（题库明细见 Sheet 4，编号与纯测试维护规则见 Sheet 5）"
     )
     ws1["A2"].font = Font(name="Microsoft YaHei", size=9, color="475569")
     ws1["A2"].fill = card_fill
@@ -674,32 +683,52 @@ def build_excel(
         ws3.column_dimensions[get_column_letter(col_i)].width = w
 
     # =========================================================================
-    # Sheet 4: M0开发协同与下阶段计划
+    # Sheet 4: 标准题库清单 (Auto-synced from evals/cases/document_agent_v0.1.json)
     # =========================================================================
-    ws4 = wb.create_sheet("M0开发协同与下阶段计划")
-    ws4.freeze_panes = "A2"
-    m_widths = [30, 22, 34, 54, 14]
+    ws4 = wb.create_sheet("标准题库清单")
+    ws4.freeze_panes = "C2"
+    cb_headers = [
+        "题号", "题目标题", "一句话作用（测什么）", "分层定位",
+        "任务模式", "机制依赖", "难度", "证据条件",
+        "核对事实数", "证据需求数", "题库状态", "替换/迭代备注",
+    ]
+    cb_widths = [16, 30, 44, 13, 10, 15, 9, 11, 11, 11, 13, 30]
     ws4.row_dimensions[1].height = 28
-    for i, h in enumerate(["推进事项", "负责方", "当前前置状态", "验收标准与目标", "预估节奏"], 1):
+    for i, h in enumerate(cb_headers, 1):
         c = ws4.cell(1, i, h)
         c.font, c.fill, c.alignment, c.border = hdr_font, navy_fill, center, border
-    for r_idx, row_vals in enumerate(M0_HANDOFF_ITEMS, 2):
-        for c_idx, val in enumerate(row_vals, 1):
+
+    tier_zh = {"smoke_and_core": "核心+冒烟", "core": "核心质量", "extended": "边界扩展"}
+    for r_idx, (cid, tc) in enumerate(all_cases.items(), 2):
+        purpose_txt, bank_status, replace_note = CASE_BANK_PURPOSE.get(cid, (tc.title, "在用(冻结)", "—"))
+        vals = [
+            cid, tc.title, purpose_txt, tier_zh.get(tc.tier, tc.tier),
+            tc.tags.task_mode, tc.tags.mechanism, tc.tags.difficulty, tc.tags.evidence_condition,
+            len(tc.claim_list), len(tc.evidence_requirements), bank_status, replace_note,
+        ]
+        for c_idx, val in enumerate(vals, 1):
             c = ws4.cell(r_idx, c_idx, val)
             c.border = border
             c.font = bold_font if c_idx == 1 else body_font
-            c.alignment = center if c_idx in (2, 5) else wrap_left
-            if r_idx == 2 and c_idx == 1:
-                c.fill, c.font = fail_fill, fail_font
-            elif c_idx == 2 and "测试" in str(val):
-                c.fill, c.font = pass_fill, pass_font
-        ws4.row_dimensions[r_idx].height = calc_row_height(list(zip(row_vals, m_widths)), min_h=38)
+            c.alignment = center if c_idx in (1, 4, 5, 6, 7, 8, 9, 10, 11) else wrap_left
+            if c_idx == 4:
+                c.fill = p2_fill if val == "核心+冒烟" else (card_fill if val == "核心质量" else warn_fill)
+            elif c_idx == 11:
+                if val.startswith("在用"):
+                    c.fill, c.font = pass_fill, pass_font
+                elif val.startswith("待替换"):
+                    c.fill, c.font = warn_fill, warn_font
+                else:
+                    c.fill, c.font = fail_fill, fail_font
+        ws4.row_dimensions[r_idx].height = calc_row_height(list(zip(vals, cb_widths)), min_h=34)
+
+    ws4.auto_filter.ref = f"A1:L{len(all_cases) + 1}"
     ws4.sheet_view.selection[0].activeCell = "A1"
-    for col_i, w in enumerate(m_widths, 1):
+    for col_i, w in enumerate(cb_widths, 1):
         ws4.column_dimensions[get_column_letter(col_i)].width = w
 
     # =========================================================================
-    # Sheet 5: 编号与字段说明 (Dedicated Glossary & Multi-Branch Maintenance Guide)
+    # Sheet 5: 编号与字段说明 (Dedicated Glossary & Test-Only Maintenance Guide)
     # =========================================================================
     ws5 = wb.create_sheet("编号与字段说明")
     ws5.views.sheetView[0].showGridLines = True
@@ -741,7 +770,7 @@ def build_excel(
 
     next_r = write_glossary_section(3, "一、用例与缺陷编号含义", ["编号/前缀", "名称/类型", "具体含义与用途"], GLOSSARY_IDS)
     next_r = write_glossary_section(next_r, "二、Git 分支名、模型标签与状态词典", ["分支/标识", "定位", "说明"], GLOSSARY_BRANCHES_AND_STATUS)
-    write_glossary_section(next_r, "三、多分支与持续更新维护规则（为什么表头不放分支名）", ["维护规则", "具体执行方式", ""], GLOSSARY_RULES)
+    write_glossary_section(next_r, "三、测试侧维护与更新规则（多分支追加 & 题库替换，不涉及开发排期）", ["维护规则", "具体执行方式", ""], GLOSSARY_RULES)
 
     ws5.sheet_view.selection[0].activeCell = "A1"
     for col_i, w in enumerate(g_widths, 1):
@@ -884,9 +913,9 @@ def main() -> None:
             "lat": p_lat,
         })
 
-    # 1. Build 5-sheet Excel Workbook directly under test_docs/ (single authoritative timeless filename)
+    # 1. Build 5-sheet 100% test-owned Excel Workbook directly under test_docs/
     xlsx_path = ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx"
-    build_excel(xlsx_path, flow_rows, BATCH_CONFIGS, batch_stats, dataset_manifest)
+    build_excel(xlsx_path, flow_rows, BATCH_CONFIGS, batch_stats, dataset_manifest, cases)
 
     # 2. Write tidy multi-branch CSV
     csv_path = OUT_DIR / "eval_comparison_453ea2f_vs_77361fe.csv"
@@ -1008,7 +1037,7 @@ def main() -> None:
   </div>
   <div class="grid-4">
     <div class="kpi good"><div class="lbl">配对硬性任务成功率</div><div class="val">{v773_pass/13*100:.1f}% <span style="font-size:15px;">(+15.4pp)</span></div><div class="sub">B01: {v453_pass}/13 → B02: {v773_pass}/13（落盘/门禁 12/13）</div></div>
-    <div class="kpi good"><div class="lbl">客户端缺陷闭环率</div><div class="val">14 / 15 <span style="font-size:15px;">(93.3%)</span></div><div class="sub">仅剩 DEF-014；历史全保留在 5 表多维 Excel</div></div>
+    <div class="kpi good"><div class="lbl">客户端缺陷闭环率</div><div class="val">14 / 15 <span style="font-size:15px;">(93.3%)</span></div><div class="sub">仅剩 DEF-014；历史与题库全保留在 5 表多维 Excel</div></div>
     <div class="kpi"><div class="lbl">每成功任务调用成本</div><div class="val">{batch_stats[-1]['calls_per_succ']} 次</div><div class="sub">B01: {batch_stats[0]['calls_per_succ']} 次 · P50={lat773['p50']}s / IQR={lat773['iqr']}s</div></div>
     <div class="kpi good"><div class="lbl">原稿保护 & 回归退化数</div><div class="val">100% / 0</div><div class="sub">14/14 原稿未变 · 0 条 PASS→FAIL 回归退化</div></div>
   </div>
@@ -1021,7 +1050,7 @@ def main() -> None:
   </div>
 </div></body></html>""", encoding="utf-8")
 
-    print("EXPORTED 5-SHEET EXCEL:", xlsx_path, f"({len(flow_rows)} tidy flow rows)")
+    print("EXPORTED 5-SHEET TEST-ONLY EXCEL:", xlsx_path, f"({len(flow_rows)} tidy flow rows, {len(cases)} bank cases)")
 
 
 if __name__ == "__main__":

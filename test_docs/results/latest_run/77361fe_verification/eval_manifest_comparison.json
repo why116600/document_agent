@@ -81,7 +81,7 @@
   "run_manifests": {
     "B01_453ea2f": {
       "manifest_id": "manifest-B01-453ea2f",
-      "created_at": "2026-12-07T01:53:04.474395+08:00",
+      "created_at": "2026-12-07T12:39:13.614315+08:00",
       "dataset_version": "v0.1",
       "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
       "agent_commit": "feature/skills-system@453ea2f40384897def336b134a659678692d3c37",
@@ -113,7 +113,7 @@
     },
     "B02_77361fe": {
       "manifest_id": "manifest-B02-77361fe",
-      "created_at": "2026-12-07T01:53:04.474395+08:00",
+      "created_at": "2026-12-07T12:39:13.614315+08:00",
       "dataset_version": "v0.1",
       "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
       "agent_commit": "77361fe43127f333f01299f5a88f8a1c28278bff",
