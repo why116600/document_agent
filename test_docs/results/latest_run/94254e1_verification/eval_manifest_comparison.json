@@ -1,0 +1,225 @@
+{
+  "evaluator_version": "rule-eval-v0.2",
+  "dataset_manifest": {
+    "dataset_version": "v0.1",
+    "frozen_at": "2026-12-07T01:23:27.746099+08:00",
+    "dataset_file": "evals/cases/document_agent_v0.1.json",
+    "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
+    "counts": {
+      "total_cases": 18,
+      "core_structured_cases": 15,
+      "smoke_cases": 10,
+      "extended_boundary_cases": 3,
+      "total_claims": 48,
+      "total_evidence_requirements": 28
+    },
+    "separation_policy": "Smoke cases (is_smoke=True) check main-flow stability; quality reports separate core vs smoke denominators.",
+    "core_case_ids": [
+      "CP-001",
+      "CP-002",
+      "CP-003",
+      "CP-004",
+      "CP-005",
+      "CP-007",
+      "CP-008",
+      "CP-009",
+      "CP-010",
+      "CP-011",
+      "CP-012",
+      "SK-003",
+      "SK-004",
+      "KG-WORD",
+      "KG-NO-MATCH"
+    ],
+    "smoke_case_ids": [
+      "CP-002",
+      "CP-003",
+      "CP-007",
+      "CP-008",
+      "CP-009",
+      "CP-010",
+      "CP-012",
+      "SK-004",
+      "KG-WORD",
+      "KG-NO-MATCH"
+    ],
+    "extended_case_ids": [
+      "CP-006",
+      "KG-UNAVAILABLE",
+      "KG-WORD-DOWN"
+    ],
+    "stratification": {
+      "task_mode": {
+        "新建": 9,
+        "问答": 3,
+        "改写": 2,
+        "局部修改": 3,
+        "格式": 1
+      },
+      "mechanism": {
+        "检索+生成约束": 6,
+        "检索+验收": 4,
+        "生成策略": 5,
+        "验收": 1,
+        "Skill+检索+验收": 1,
+        "检索": 1
+      },
+      "difficulty": {
+        "多点": 8,
+        "冲突": 2,
+        "单点": 7,
+        "长文": 1
+      },
+      "evidence_condition": {
+        "充足": 4,
+        "冲突": 3,
+        "不足": 5,
+        "无外部证据": 6
+      }
+    }
+  },
+  "run_manifests": {
+    "B01_453ea2f": {
+      "manifest_id": "manifest-B01-453ea2f",
+      "created_at": "2026-12-14T00:02:14.722667+08:00",
+      "dataset_version": "v0.1",
+      "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
+      "agent_commit": "feature/skills-system@453ea2f40384897def336b134a659678692d3c37",
+      "develop_base": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+      "model": "DeepSeek-V4.1-Flash (T=0)",
+      "temperature": 0.0,
+      "endpoint": "https://www.workbuddy.cn/v2",
+      "graph_backend_snapshot": "graph_rag@4be13b9 (remote main verified at 90fd60b)",
+      "evaluator_version": "rule-eval-v0.2",
+      "judge_version": null,
+      "case_order": [
+        "CP-002",
+        "CP-003",
+        "CP-007",
+        "CP-008",
+        "CP-009",
+        "CP-010",
+        "CP-012",
+        "KG-NO-MATCH",
+        "KG-UNAVAILABLE",
+        "KG-WORD",
+        "KG-WORD-DOWN",
+        "SK-003",
+        "SK-004"
+      ],
+      "concurrency": 1,
+      "offline_checks_summary": "19/19 通过",
+      "notes": "branch=feature/skills-system, tested_date=2026-11-21"
+    },
+    "B02_77361fe": {
+      "manifest_id": "manifest-B02-77361fe",
+      "created_at": "2026-12-14T00:02:14.722667+08:00",
+      "dataset_version": "v0.1",
+      "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
+      "agent_commit": "77361fe43127f333f01299f5a88f8a1c28278bff",
+      "develop_base": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+      "model": "DeepSeek-V4.1-Flash (T=0)",
+      "temperature": 0.0,
+      "endpoint": "https://www.workbuddy.cn/v2",
+      "graph_backend_snapshot": "graph_rag@4be13b9 (remote main verified at 90fd60b)",
+      "evaluator_version": "rule-eval-v0.2",
+      "judge_version": null,
+      "case_order": [
+        "CP-002",
+        "CP-003",
+        "CP-007",
+        "CP-008",
+        "CP-009",
+        "CP-010",
+        "CP-011",
+        "CP-012",
+        "KG-NO-MATCH",
+        "KG-UNAVAILABLE",
+        "KG-WORD",
+        "KG-WORD-DOWN",
+        "SK-003",
+        "SK-004"
+      ],
+      "concurrency": 1,
+      "offline_checks_summary": "8/8 通过",
+      "notes": "branch=feature/skills-system, tested_date=2026-12-07"
+    },
+    "B03_94254e1": {
+      "manifest_id": "manifest-B03-94254e1",
+      "created_at": "2026-12-14T00:02:14.722667+08:00",
+      "dataset_version": "v0.1",
+      "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
+      "agent_commit": "94254e10bc6297851b1b2bcdb9682c60d1814881",
+      "develop_base": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+      "model": "DeepSeek-V4.1-Flash (T=0)",
+      "temperature": 0.0,
+      "endpoint": "https://www.workbuddy.cn/v2",
+      "graph_backend_snapshot": "graph_rag@4be13b9 (remote main verified at 90fd60b)",
+      "evaluator_version": "rule-eval-v0.2",
+      "judge_version": null,
+      "case_order": [
+        "KG-WORD",
+        "KG-NO-MATCH",
+        "KG-UNAVAILABLE",
+        "KG-WORD-DOWN"
+      ],
+      "concurrency": 1,
+      "offline_checks_summary": "仅改 kg_retrieve_node.py，全量 4 项图谱实测",
+      "notes": "branch=feature/skills-system, tested_date=2026-12-13"
+    }
+  },
+  "batch_stats": [
+    {
+      "key": "453ea2f",
+      "tested_in_batch": 13,
+      "paired_n": 13,
+      "paired_pass": 9,
+      "cumulative_paired_pass": 9,
+      "calls_total": 98,
+      "calls_per_succ": 10.89,
+      "lat": {
+        "n": 13,
+        "p50": 38.0,
+        "q1": 36.5,
+        "q3": 50.1,
+        "iqr": 13.6,
+        "sum": 582.6
+      }
+    },
+    {
+      "key": "77361fe",
+      "tested_in_batch": 13,
+      "paired_n": 13,
+      "paired_pass": 11,
+      "cumulative_paired_pass": 11,
+      "calls_total": 111,
+      "calls_per_succ": 10.09,
+      "lat": {
+        "n": 13,
+        "p50": 69.2,
+        "q1": 59.0,
+        "q3": 83.7,
+        "iqr": 24.7,
+        "sum": 880.2
+      }
+    },
+    {
+      "key": "94254e1",
+      "tested_in_batch": 4,
+      "paired_n": 13,
+      "paired_pass": 4,
+      "cumulative_paired_pass": 12,
+      "calls_total": 122,
+      "calls_per_succ": 10.17,
+      "lat": {
+        "n": 13,
+        "p50": 68.8,
+        "q1": 51.9,
+        "q3": 83.7,
+        "iqr": 31.8,
+        "sum": 852.2
+      }
+    }
+  ],
+  "flow_records_count": 31
+}

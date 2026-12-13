@@ -122,8 +122,18 @@ def test_offline_rescore_paired_improvement():
         1 for r in runs_773 if r.case_id in paired_ids
         and {m.metric: m for m in re_eval.evaluate_run(cases[r.case_id], r)}["task_success"].score == 1.0
     )
+    runs_942 = re_eval.load_runs_from_batch(
+        ROOT / "test_docs/results/latest_run/94254e1_verification/evidence.json",
+        ROOT / ".runtime/test_runs/20261213_94254e1/cases",
+        ROOT / ".runtime/test_runs/20261213_94254e1/launch_records.jsonl",
+    )
+    p942 = sum(
+        1 for r in runs_942
+        if {m.metric: m for m in re_eval.evaluate_run(cases[r.case_id], r)}["task_success"].score == 1.0
+    )
     assert p4 == 9
     assert p7 == 11
+    assert p942 == 4  # All 4 KG cases pass on 94254e1 -> cumulative 12/13 paired pass!
 
 
 def test_multidimensional_excel_workbook_structure():
@@ -161,9 +171,9 @@ def test_multidimensional_excel_workbook_structure():
 
     ws_flow = wb["分支运行流水表"]
     flow_headers = [ws_flow.cell(1, c).value for c in range(1, 21)]
-    assert all("77361fe" not in str(h) and "453ea2f" not in str(h) and "skills-system" not in str(h) for h in flow_headers)
+    assert all("94254e1" not in str(h) and "77361fe" not in str(h) and "453ea2f" not in str(h) and "skills-system" not in str(h) for h in flow_headers)
     assert "测试分支" in flow_headers and "提交号" in flow_headers and "较上轮变化" in flow_headers
-    assert ws_flow.max_row == 28  # 1 header + 13 (B01) + 14 (B02)
+    assert ws_flow.max_row == 32  # 1 header + 13 (B01) + 14 (B02) + 4 (B03)
 
     ws_gloss = wb["编号与字段说明"]
     assert ws_gloss.max_row >= 20

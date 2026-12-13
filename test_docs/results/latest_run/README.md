@@ -158,3 +158,16 @@ SEL-09 的报错还把禁用项列在“可用”清单中。SEL-08 证实加载
 | 非阻塞观察项（不新开 DEF） | `SK-003` 无 Skill 3 次检索限额漏取后 2 项（未编造）；`CP-011` 总标题跳过已生效，WorkBuddy 下 `rewrite_node` 缺新建路径同款纯文本兜底 |
 
 **收敛建议：** 开发修正 DEF-014 派生词一票否决后，复跑 `KG-WORD 001` 与 `KG-NO-MATCH` 即可合入 `develop`，合入后冻结 M0 基线并转入《企业智能体通用评测框架》首版自动化基线建设。
+
+## 2026-12-13 94254e1 定向复验与第一期收官（客户端 15/15 清零）
+
+固定 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`（相对 `77361fe`，中间提交 `40d77fa` 与 `94254e1` 仅修改 `src/document_agent/agent/kg_retrieve_node.py`），沿用 **`@DS-T0`（WorkBuddy `deepseek-v4.1-flash` 温度 0）** 主基线与隔离 `graph_rag@4be13b9`（运行后已停库），全量覆盖知识图谱 4 项联调用例（4/4 全部通过，0 回归）。此前同日先对中间提交 `40d77fa` 实测拦截两处真实模型边界问题（`value`/`value_span` 严格全等与输出文件名误入 `must_include`），开发在 `94254e1` 补充 token 边界匹配与输出命名语境两层保护后复验通过。 [逐项归表、Word 成果与脱敏证据](94254e1_verification/README.md) · [三版本自动对比报告 (HTML)](94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)
+
+| 用例 | 实测结果与独立规则评分 | 结论 |
+| --- | --- | --- |
+| **KG-WORD 001** | `68.8s`，`task_success=1.0 / factual=1.0`；显式约束干净抽出 `只允许=['KG-DEMO-20261102']`，落盘 172 字（≤200）、0 表格、全宋体黑字，事实、未提供项、来源与虚构声明全部准确。[实际 Word](94254e1_verification/KG-WORD@DS-T0_星桥知识图谱借用说明_v1.0.0.docx) | **通过（DEF-014 正式关闭）** |
+| **KG-NO-MATCH** | `35.0s`，`task_success=1.0`；退出 1、0 产出、0 旧来源泄露（附跨分句指代提前拦截的非阻塞小观察） | **通过** |
+| **KG-UNAVAILABLE** | `35.0s`，`task_success=1.0`；如实报 `GET /retrieval/status 请求超时`、退出 1、0 产出、无编造 | **通过（无回退）** |
+| **KG-WORD 002** | `32.5s`，`task_success=1.0`；如实报 `GET /retrieval/status 请求超时`、退出 1、0 产出、无编造 | **通过（无回退）** |
+
+**收官结论：放行合入 `develop`（GO）。** 第一期登记的 **15 条客户端缺陷实现 15/15（100%）清零**，三版本配对 13 例独立自动规则硬性通过率实现三连跳（**`453ea2f` 69.2% → `77361fe` 84.6% → `94254e1` 92.3%**，门禁/落盘合规率 100%）。独立后端 `DEF-007` 继续单列跟踪，不阻塞客户端合入。最新 5 表多维总表见 [document_agent_缺陷总览与明细.xlsx](../../document_agent_缺陷总览与明细.xlsx)。

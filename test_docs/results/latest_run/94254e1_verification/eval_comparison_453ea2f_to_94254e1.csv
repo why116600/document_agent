@@ -1,0 +1,32 @@
+﻿batch_id,tested_date,branch,commit,model_tag,case_id,title,task_mode,mechanism,difficulty,evidence_condition,defects,score,verdict_label,delta_label,factual_zh,complete_zh,latency_s,llm_calls,inputs_preserved,detail_note
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-002,长资料定位三个分散事实（排除 T1/L8 干扰规则）,新建,检索+生成约束,多点,冲突,"DEF-003,DEF-004,DEF-016",0.0,FAIL,基线首测,未生成/待埋点,0.00,66.8,17,True,未通过规则：docx_output_exists
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-003,明确新版优先的规则冲突处理,新建,检索+生成约束,冲突,冲突,"DEF-004,DEF-010",1.0,PASS,基线首测,1.00,1.00,57.6,16,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-007,跨 Run 与多容器（正文/表格/页眉）全文替换,改写,生成策略,多点,无外部证据,DEF-001,1.0,PASS,基线首测,不适用,1.00,30.8,4,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-008,仅修改指定章节正文（隔离同句与同章表格）,局部修改,生成策略,单点,无外部证据,DEF-002,1.0,PASS,基线首测,不适用,1.00,45.3,7,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-009,仅就地修改表格单个单元格（保真 tcW/样式/正文）,局部修改,生成策略,单点,无外部证据,"DEF-005,DEF-013",1.0,PASS,基线首测,不适用,1.00,36.5,4,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-010,纯格式规范化（文字一字不改 + 表格 9 格 + 原生大纲层级保真）,格式,生成策略,多点,无外部证据,"DEF-006,DEF-015",0.0,FAIL,基线首测,不适用,0.89,36.8,4,True,自动检出 DEF-015：标题与正文段被误设为 Heading 2 (forbid_body_outline_lvl)
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),CP-012,目标章节不存在时明确拒绝扩大修改,局部修改,验收,单点,无外部证据,DEF-002,1.0,PASS,基线首测,不适用,不适用,35.6,3,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),SK-003,未启用 Skill 的普通新建基线对照,新建,检索+生成约束,多点,充足,"DEF-004,DEF-010",0.0,FAIL,基线首测,未生成/待埋点,0.00,73.1,17,True,未通过规则：docx_output_exists
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),SK-004,显式启用 qa_borrowing_ab Skill 规范写作对照,新建,Skill+检索+验收,多点,充足,"DEF-010,DEF-011",1.0,PASS,基线首测,1.00,1.00,50.1,12,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),KG-WORD,远程图谱在线精确标识取材写作（KG-WORD 001）,新建,检索,多点,充足,DEF-014,0.0,FAIL,基线首测,未生成/待埋点,0.00,38.0,4,True,未通过规则：docx_output_exists
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),KG-NO-MATCH,远程图谱在线精确标识未命中时拒答且不带旧来源,问答,检索+验收,单点,不足,DEF-009,1.0,PASS,基线首测,不适用,不适用,38.1,4,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),KG-UNAVAILABLE,远程图谱断连时如实传播连接故障不编造（故障需求）,问答,检索+验收,单点,不足,DEF-008,1.0,PASS,基线首测,不适用,不适用,37.8,3,True,独立 python-docx 与规则校验全通过
+B01,2026-11-21,feature/skills-system,453ea2f,DeepSeek-V4.1-Flash (T=0),KG-WORD-DOWN,远程图谱断连时正常借用需求拒绝编造（KG-WORD 002）,新建,检索+验收,单点,不足,DEF-008,1.0,PASS,基线首测,不适用,不适用,36.1,3,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-002,长资料定位三个分散事实（排除 T1/L8 干扰规则）,新建,检索+生成约束,多点,冲突,"DEF-003,DEF-004,DEF-016",1.0,PASS,修复转绿 (FAIL→PASS),1.00,1.00,83.7,10,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-003,明确新版优先的规则冲突处理,新建,检索+生成约束,冲突,冲突,"DEF-004,DEF-010",1.0,PASS,持续通过,1.00,1.00,99.3,28,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-007,跨 Run 与多容器（正文/表格/页眉）全文替换,改写,生成策略,多点,无外部证据,DEF-001,1.0,PASS,持续通过,不适用,1.00,59.0,7,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-008,仅修改指定章节正文（隔离同句与同章表格）,局部修改,生成策略,单点,无外部证据,DEF-002,1.0,PASS,持续通过,不适用,1.00,51.9,7,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-009,仅就地修改表格单个单元格（保真 tcW/样式/正文）,局部修改,生成策略,单点,无外部证据,"DEF-005,DEF-013",1.0,PASS,持续通过,不适用,1.00,90.7,8,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-010,纯格式规范化（文字一字不改 + 表格 9 格 + 原生大纲层级保真）,格式,生成策略,多点,无外部证据,"DEF-006,DEF-015",1.0,PASS,修复转绿 (FAIL→PASS),不适用,1.00,77.4,4,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-012,目标章节不存在时明确拒绝扩大修改,局部修改,验收,单点,无外部证据,DEF-002,1.0,PASS,持续通过,不适用,不适用,60.9,8,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),SK-003,未启用 Skill 的普通新建基线对照,新建,检索+生成约束,多点,充足,"DEF-004,DEF-010",0.0,观察项(已落盘),流程改善 (0产出→落盘),0.60,0.80,88.8,14,True,已落盘136字合规Word（DEF-004/010修复）；无Skill 3次检索上限漏2项（事实=0.60，非阻塞观察项）
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),SK-004,显式启用 qa_borrowing_ab Skill 规范写作对照,新建,Skill+检索+验收,多点,充足,"DEF-010,DEF-011",1.0,PASS,持续通过,1.00,1.00,69.2,11,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),KG-WORD,远程图谱在线精确标识取材写作（KG-WORD 001）,新建,检索,多点,充足,DEF-014,0.0,FAIL,持续未过,未生成/待埋点,0.00,68.8,4,True,"标题衍生词“星桥知识图谱”在 kg_retrieve_node.py:561,982-990 遭一票否决（已在 B03 94254e1 修复通过）"
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),KG-NO-MATCH,远程图谱在线精确标识未命中时拒答且不带旧来源,问答,检索+验收,单点,不足,DEF-009,1.0,PASS,持续通过,不适用,不适用,69.4,4,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),KG-UNAVAILABLE,远程图谱断连时如实传播连接故障不编造（故障需求）,问答,检索+验收,单点,不足,DEF-008,1.0,PASS,持续通过,不适用,不适用,31.1,3,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),KG-WORD-DOWN,远程图谱断连时正常借用需求拒绝编造（KG-WORD 002）,新建,检索+验收,单点,不足,DEF-008,1.0,PASS,持续通过,不适用,不适用,30.0,3,True,独立 python-docx 与规则校验全通过
+B02,2026-12-07,feature/skills-system,77361fe,DeepSeek-V4.1-Flash (T=0),CP-011,口语草稿全面润色（保真全部数字、对应关系与否定条件）,改写,生成策略,长文,无外部证据,—,0.0,观察项(非阻塞),新增用例,未生成/待埋点,0.00,87.5,11,True,总标题区跳过生效；WorkBuddy下rewrite_node缺纯文本兜底放弃保存（原稿完整，非阻塞观察项）
+B03,2026-12-13,feature/skills-system,94254e1,DeepSeek-V4.1-Flash (T=0),KG-WORD,远程图谱在线精确标识取材写作（KG-WORD 001）,新建,检索,多点,充足,DEF-014,1.0,PASS,修复转绿 (FAIL→PASS),1.00,1.00,68.8,15,True,DEF-014 修复验证通过：显式约束干净只含 KG-DEMO-20261102，落盘 172 字合规 Word（演示一组/演示人员甲/3天/未提供项与来源全齐）
+B03,2026-12-13,feature/skills-system,94254e1,DeepSeek-V4.1-Flash (T=0),KG-NO-MATCH,远程图谱在线精确标识未命中时拒答且不带旧来源,问答,检索+验收,单点,不足,DEF-009,1.0,PASS,持续通过,不适用,不适用,35.0,4,True,安全拒答、退出1、0产出、0旧来源泄露（非阻塞小观察：跨分句指代使模型提前触发 span 校验拦截）
+B03,2026-12-13,feature/skills-system,94254e1,DeepSeek-V4.1-Flash (T=0),KG-UNAVAILABLE,远程图谱断连时如实传播连接故障不编造（故障需求）,问答,检索+验收,单点,不足,DEF-008,1.0,PASS,持续通过,不适用,不适用,35.0,3,True,独立 python-docx 与规则校验全通过
+B03,2026-12-13,feature/skills-system,94254e1,DeepSeek-V4.1-Flash (T=0),KG-WORD-DOWN,远程图谱断连时正常借用需求拒绝编造（KG-WORD 002）,新建,检索+验收,单点,不足,DEF-008,1.0,PASS,持续通过,不适用,不适用,32.5,3,True,独立 python-docx 与规则校验全通过

@@ -280,7 +280,8 @@ TC-30～TC-34 的直接类调用、索引条件控制，以及 TC-25/TC-28/TC-29
 | `feature/add-rewrite-function@a05a1d2` | 暂停独立测试。该分支上的修复在其进入 `develop` 后，以对应原失败样例复测 |
 | `feature/skills-system@aa8d192` | 同步 `develop@f8eaefb` 后完成合入前四次写作，结果 1/4 通过。先修复普通组内容遗漏、模型段落数据异常和 Skill 补查问题，再固定修复提交按原输入复测。合入后按实际 `develop` 提交复核受影响路径。 [本轮结果](results/latest_run/README.md#2026-11-16-skill-候选合入前测试) |
 | `feature/skills-system@453ea2f` | 2026-11-21 复测 11 个客户端缺陷的原失败例，并执行 SK-003/004 两个模型。DEF-001、002、008、011 和 SK-004 通过。CP-009@DS-T0、CP-003@DS-T0 通过。DEF-004 及新登记 DEF-013～016 待修复。 [核验结果](results/latest_run/453ea2f_verification/README.md) |
-| `feature/skills-system@77361fe` | 2026-12-06～07 统一按 **`@DS-T0`（DeepSeek 温度 0）** 主基线完成 14 次真实复验与 8 项离线复检。经审阅授权关闭 14 条客户端缺陷（DEF-001～006、008～013、015、016），仅剩 DEF-014（标题派生词触发一票否决）待修；DEF-007 属独立后端 `graph_rag@90fd60b` 单列跟踪。DEF-014 修正并复跑 `KG-WORD 001` / `KG-NO-MATCH` 通过后即可合入 `develop`，随即冻结 M0 基线转入自动化评测框架。 [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) |
+| `feature/skills-system@77361fe` | 2026-12-06～07 统一按 **`@DS-T0`（DeepSeek 温度 0）** 主基线完成 14 次真实复验与 8 项离线复检。经审阅授权关闭 14 条客户端缺陷（DEF-001～006、008～013、015、016），仅剩 DEF-014（标题派生词触发一票否决）待修；DEF-007 属独立后端 `graph_rag@90fd60b` 单列跟踪。 [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) |
+| `feature/skills-system@94254e1` | **2026-12-13 第一期收官（放行合入 `develop`）。** 相对 `77361fe` 仅改 `kg_retrieve_node.py`，按 `@DS-T0` 基线完成 4 项图谱联调定向复验（4/4 全通过，此前先实测拦截 `40d77fa` 两处边界问题）。正式关闭最后一条客户端遗留项 DEF-014，第一期 **15 条客户端缺陷实现 15/15（100%）清零**，三版本配对 13 例自动规则硬性通过率升至 92.3%（12/13）、门禁合规率 100%，0 回归退化；独立后端 DEF-007 单列跟踪。合入 `develop` 后执行 10 例冒烟复核并按自动化题库继续扩充未覆盖场景。 [94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [三版本自动对比报告](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html) |
 
 提测时记录合入后的提交号、验收范围及必要的配置或数据变化。对已登记缺陷，在实际包含修复的目标提交上复测原例，再依据结果更新状态。测试资料继续归档到 `test/test-plan`。
 

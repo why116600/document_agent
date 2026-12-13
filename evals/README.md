@@ -17,7 +17,7 @@
 # 1. 重新冻结并校验 M1 标准化题库（18 条用例）
 python -B -X utf8 evals\dataset_builder.py
 
-# 2. 对 453ea2f 与 77361fe 执行离线自动重评分，一键生成多维 Excel 缺陷看板 + HTML/CSV/JSON 对比报告
+# 2. 对历史批次（453ea2f / 77361fe / 94254e1）执行离线自动重评分，一键生成 5 表多维 Excel 看板 + 三版本 HTML/CSV/JSON 对比报告
 python -B -X utf8 evals\export_reports.py
 
 # 3. 运行 pytest 回归（含 Schema、输入哈希与已知错误负样本验证）

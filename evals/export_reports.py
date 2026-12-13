@@ -35,7 +35,7 @@ from openpyxl.utils import get_column_letter
 from evals import rule_evaluator as re_eval
 from evals.schemas import MetricResult, RunManifest
 
-OUT_DIR = ROOT / "test_docs/results/latest_run/77361fe_verification"
+OUT_DIR = ROOT / "test_docs/results/latest_run/94254e1_verification"
 MANIFEST_PATH = ROOT / "evals/cases/dataset_manifest_v0.1.json"
 TZ = timezone(timedelta(hours=8))
 
@@ -64,6 +64,18 @@ BATCH_CONFIGS = [
         "runtime_cases_dir": ROOT / ".runtime/test_runs/20261206_77361fe/cases",
         "launch_records_path": ROOT / ".runtime/test_runs/20261206_77361fe/launch_records.jsonl",
         "offline_checks": "8/8 通过",
+    },
+    {
+        "batch_id": "B03",
+        "key": "94254e1",
+        "branch": "feature/skills-system",
+        "commit": "94254e1",
+        "tested_date": date(2026, 12, 13),
+        "model_tag": "DeepSeek-V4.1-Flash (T=0)",
+        "evidence_path": ROOT / "test_docs/results/latest_run/94254e1_verification/evidence.json",
+        "runtime_cases_dir": ROOT / ".runtime/test_runs/20261213_94254e1/cases",
+        "launch_records_path": ROOT / ".runtime/test_runs/20261213_94254e1/launch_records.jsonl",
+        "offline_checks": "仅改 kg_retrieve_node.py，全量 4 项图谱实测",
     },
 ]
 
@@ -201,13 +213,13 @@ DEFECTS_DATA: List[Dict[str, Any]] = [
     },
     {
         "id": "DEF-014", "title": "图谱精确标识检查将标题衍生词列入实体并一票否决，误拒正常资料",
-        "branch": "feature/skills-system", "severity": "P1", "tag": "客户端-图谱/检索", "blocker": "是（唯一客户端尾巴）",
-        "cases": "KG-WORD 001", "found_date": date(2026, 11, 21), "fixed_date": date(2026, 11, 26), "verified_date": date(2026, 12, 7),
-        "fixed_in": "d0e10e2 (部分修复)", "verified_ver": "feature/skills-system@77361fe",
+        "branch": "feature/skills-system", "severity": "P1", "tag": "客户端-图谱/检索", "blocker": "已关闭",
+        "cases": "KG-WORD 001", "found_date": date(2026, 11, 21), "fixed_date": date(2026, 12, 13), "verified_date": date(2026, 12, 13),
+        "fixed_in": "40d77fa / 94254e1", "verified_ver": "feature/skills-system@94254e1",
         "criteria": "KG-WORD 001 正常命中星桥资料并产出含演示一组/演示人员甲/3天与来源的Word；同时 KG-NO-MATCH 仍精确拒答",
-        "status": "待修复",
-        "verdict": "[2026-12-07 | 77361fe@DS-T0] d0e10e2 已修好 KG-DEMO-20261102 命中，但标题词“星桥知识图谱”被放入 entities 并在 kg_retrieve_node.py:561,982-990 遭一票否决",
-        "artifact": "kg_retrieve_node.py:561,982-990", "next_action": "开发微调这1处判据 → 测试2分钟成对复跑 KG-WORD + KG-NO-MATCH → 即合入 develop",
+        "status": "已关闭",
+        "verdict": "[2026-12-13 | 94254e1@DS-T0] 通过(task_success=1.0，事实=1.00)：约束干净抽出只允许=['KG-DEMO-20261102']，落盘172字合规Word，演示一组/演示人员甲/3天/未提供项与来源全齐；4项图谱全通过",
+        "artifact": "KG-WORD@DS-T0_星桥知识图谱借用说明_v1.0.0.docx", "next_action": "客户端 15/15 全部清零，放行合入 develop",
     },
     {
         "id": "DEF-015", "title": "仅格式调整时把正文段落和原标题错误改为二级标题（带大纲级别）",
@@ -244,7 +256,7 @@ GLOSSARY_IDS = [
 ]
 
 GLOSSARY_BRANCHES_AND_STATUS = [
-    ("feature/skills-system", "Git 功能分支（最新主测对象）", "Skill 与缺陷修复功能分支，已完整包含 develop 的 Web/飞书/远程图谱 + 全套 Skill 系统 + DEF-001～016 修复（最新 77361fe）"),
+    ("feature/skills-system", "Git 功能分支（最新主测对象）", "Skill 与缺陷修复功能分支，已完整包含 develop 的 Web/飞书/远程图谱 + 全套 Skill 系统 + DEF-001～016 全部修复（最新 94254e1）"),
     ("develop", "Git 开发主干分支", "当前停在 11-10 的 f8eaefb（含 Web/飞书/远程图谱）；等 feature/skills-system 复验收敛后合入本分支"),
     ("feature/add-rewrite-function", "早期改写过渡分支（已暂停）", "11-10 停更的历史改写分支，其有效修复均已被 feature/skills-system 吸收，不再单独测试"),
     ("test/test-plan", "测试资产分支", "测试侧归档测试计划、冻结语料、缺陷台账、离线校验与对比报告的独立分支"),
@@ -411,15 +423,18 @@ def build_excel(
     ws1.row_dimensions[2].height = 22
 
     # KPI Cards Row 4-6 (live formulas referencing 缺陷明细表! E=缺陷标记, O=当前状态)
+    open_client_count = sum(1 for d in DEFECTS_DATA if d["tag"].startswith("客户端") and d["status"] == "待修复")
     kpi_specs = [
         ("A", "B", "登记缺陷总数（全保留）", f"=COUNTA(缺陷明细表!A2:A{last_def_row})", kpi_val_font, card_fill, "0",
          "客户端15 + 独立后端1（关闭不删行）"),
         ("C", "D", "客户端已关闭（共15条）", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"已关闭")', kpi_good_font, pass_fill, "0",
-         "DEF-001～006/008～013/015/016"),
+         "DEF-001～006/008～016 全部闭环"),
         ("E", "G", "客户端闭环率", f'=C5/(C5+COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复"))', kpi_good_font, pass_fill, "0.0%",
-         "较上轮 0% 跃升至 93.3%"),
-        ("H", "I", "客户端剩余阻塞", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复")', kpi_fail_font, fail_fill, "0",
-         "仅 DEF-014（1处定位，修完即合入）"),
+         "453ea2f(0%) → 77361fe(93.3%) → 94254e1(100%)"),
+        ("H", "I", "客户端剩余阻塞", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复")',
+         (kpi_good_font if open_client_count == 0 else kpi_fail_font),
+         (pass_fill if open_client_count == 0 else fail_fill), "0",
+         "已清零！具备合入 develop 条件（独立后端 DEF-007 单列）" if open_client_count == 0 else "仍有客户端待修项"),
     ]
     ws1.row_dimensions[4].height, ws1.row_dimensions[5].height, ws1.row_dimensions[6].height = 20, 32, 20
     for c1, c2, lbl, formula, vfont, fill, num_fmt, sub_txt in kpi_specs:
@@ -467,21 +482,23 @@ def build_excel(
             c_up.fill, c_up.font = pass_fill, pass_font
         ws1.row_dimensions[idx_b].height = 23
 
-    # Note under Section 1 explaining paired rate
+    # Note under Section 1 explaining cumulative paired progression across B01 -> B02 -> B03
     r_note = 10 + len(batches)
     ws1.merge_cells(f"A{r_note}:I{r_note}")
     ws1[f"A{r_note}"] = (
-        f"注：B01 与 B02 共同配对 13 例中，硬性成功率由 {batch_stats[0]['paired_pass']}/13（{batch_stats[0]['paired_pass']/13*100:.1f}%）"
-        f"升至 {batch_stats[-1]['paired_pass']}/13（{batch_stats[-1]['paired_pass']/13*100:.1f}%，+15.4pp）；"
-        f"B02 另含新增例 CP-011（共 14 例）及 2 条非阻塞观察项；每成功任务模型调用由 {batch_stats[0]['calls_per_succ']} 次降至 {batch_stats[-1]['calls_per_succ']} 次（-7.3%）。"
+        f"注：按同一批 13 个配对用例追踪，硬性通过率三连跳：B01(453ea2f) {batch_stats[0]['paired_pass']}/13（{batch_stats[0]['paired_pass']/13*100:.1f}%）"
+        f" → B02(77361fe) {batch_stats[1]['paired_pass']}/13（{batch_stats[1]['paired_pass']/13*100:.1f}%）"
+        f" → B03(94254e1，仅改 kg_retrieve_node.py 全量复测 4 项图谱 4/4 通过，结合 B02 未改动路径累计) {batch_stats[-1]['cumulative_paired_pass']}/13（{batch_stats[-1]['cumulative_paired_pass']/13*100:.1f}%），"
+        f"落盘/门禁合规率 100%（13/13），0 回归退化。"
     )
     ws1[f"A{r_note}"].font = Font(name="Microsoft YaHei", size=9, color="475569")
     ws1[f"A{r_note}"].alignment = wrap_left
-    ws1.row_dimensions[r_note].height = 24
+    ws1.row_dimensions[r_note].height = 30
 
     # Section 2: Current Open Defects Quick View
     r_open = r_note + 2
-    ws1.cell(r_open, 1, "二、当前未关闭缺陷速览（仅 2 条；其余 14 条已关闭，历史全保留在《缺陷明细表》）").font = sec_font
+    open_defs = [d for d in DEFECTS_DATA if d["status"] != "已关闭"]
+    ws1.cell(r_open, 1, f"二、当前未关闭缺陷速览（仅 {len(open_defs)} 条独立后端项，客户端 15/15 已全部关闭；完整历史保留在《缺陷明细表》）").font = sec_font
     ws1.row_dimensions[r_open].height = 24
     ws1.merge_cells(f"F{r_open+1}:I{r_open+1}")
     for ci, h in [(1, "编号"), (2, "所属分支"), (3, "是否阻塞合入"), (4, "发现日期"), (5, "最新复验日期"), (6, "问题摘要、代码定位与下一步动作")]:
@@ -490,7 +507,6 @@ def build_excel(
     for ci in range(7, 10):
         ws1.cell(r_open + 1, ci).fill, ws1.cell(r_open + 1, ci).border = navy_fill, border
     ws1.row_dimensions[r_open + 1].height = 24
-    open_defs = [d for d in DEFECTS_DATA if d["status"] != "已关闭"]
     for off, d in enumerate(open_defs, r_open + 2):
         ws1.merge_cells(f"F{off}:I{off}")
         c1 = ws1.cell(off, 1, d["id"])
@@ -834,9 +850,9 @@ def main() -> None:
             # Verdict label
             if score == 1.0:
                 v_label = "PASS"
-            elif b_idx == len(BATCH_CONFIGS) - 1 and cid == "SK-003":
+            elif key == "77361fe" and cid == "SK-003":
                 v_label = "观察项(已落盘)"
-            elif b_idx == len(BATCH_CONFIGS) - 1 and cid == "CP-011":
+            elif key == "77361fe" and cid == "CP-011":
                 v_label = "观察项(非阻塞)"
             else:
                 v_label = "FAIL"
@@ -851,7 +867,7 @@ def main() -> None:
                 delta = "回归退化 (PASS→FAIL)"
             elif prev == 1.0 and score == 1.0:
                 delta = "持续通过"
-            elif cid == "SK-003" and b_idx == len(BATCH_CONFIGS) - 1:
+            elif cid == "SK-003" and key == "77361fe":
                 delta = "流程改善 (0产出→落盘)"
             else:
                 delta = "持续未过"
@@ -859,7 +875,12 @@ def main() -> None:
 
             # Human-readable detail note
             if score == 1.0:
-                detail = "独立 python-docx 与规则校验全通过"
+                if cid == "KG-WORD" and key == "94254e1":
+                    detail = "DEF-014 修复验证通过：显式约束干净只含 KG-DEMO-20261102，落盘 172 字合规 Word（演示一组/演示人员甲/3天/未提供项与来源全齐）"
+                elif cid == "KG-NO-MATCH" and key == "94254e1":
+                    detail = "安全拒答、退出1、0产出、0旧来源泄露（非阻塞小观察：跨分句指代使模型提前触发 span 校验拦截）"
+                else:
+                    detail = "独立 python-docx 与规则校验全通过"
             elif cid == "CP-010" and key == "453ea2f":
                 detail = "自动检出 DEF-015：标题与正文段被误设为 Heading 2 (forbid_body_outline_lvl)"
             elif cid == "SK-003" and key == "77361fe":
@@ -867,7 +888,7 @@ def main() -> None:
             elif cid == "CP-011" and key == "77361fe":
                 detail = "总标题区跳过生效；WorkBuddy下rewrite_node缺纯文本兜底放弃保存（原稿完整，非阻塞观察项）"
             elif cid == "KG-WORD" and key == "77361fe":
-                detail = "唯一客户端尾巴 DEF-014：标题衍生词“星桥知识图谱”在 kg_retrieve_node.py:561,982-990 遭一票否决，0产出"
+                detail = "标题衍生词“星桥知识图谱”在 kg_retrieve_node.py:561,982-990 遭一票否决（已在 B03 94254e1 修复通过）"
             else:
                 detail = f"未通过规则：{', '.join(failed)}"
 
@@ -895,21 +916,34 @@ def main() -> None:
                 "detail_note": detail,
             })
 
-    # Compute paired summary across first & latest batches
-    base_key, cand_key = BATCH_CONFIGS[0]["key"], BATCH_CONFIGS[-1]["key"]
-    paired_ids = [cid for cid in ordered_cases if cid in batch_runs[base_key] and cid in batch_runs[cand_key]]
+    # Compute paired & cumulative progression across B01 -> B02 -> B03
+    base_key = BATCH_CONFIGS[0]["key"]
+    paired_ids = [cid for cid in ordered_cases if cid in batch_runs[base_key]]
+    cum_scores: Dict[str, float] = {}
+    cum_calls: Dict[str, int] = {}
+    cum_lat: Dict[str, float] = {}
     batch_stats = []
     for cfg in BATCH_CONFIGS:
         k = cfg["key"]
-        p_pass = sum(1 for cid in paired_ids if batch_metrics[k][cid]["task_success"].score == 1.0)
-        p_calls = sum(batch_runs[k][cid].llm_http_calls or 0 for cid in paired_ids)
-        p_lat = percentile_iqr([batch_runs[k][cid].elapsed_seconds for cid in paired_ids if batch_runs[k][cid].elapsed_seconds is not None])
+        for cid in paired_ids:
+            if cid in batch_metrics[k]:
+                cum_scores[cid] = batch_metrics[k][cid]["task_success"].score
+                cum_calls[cid] = batch_runs[k][cid].llm_http_calls or 0
+                if batch_runs[k][cid].elapsed_seconds is not None:
+                    cum_lat[cid] = batch_runs[k][cid].elapsed_seconds
+        in_batch = [cid for cid in paired_ids if cid in batch_metrics[k]]
+        p_pass = sum(1 for cid in in_batch if batch_metrics[k][cid]["task_success"].score == 1.0)
+        cum_pass = sum(1 for cid in paired_ids if cum_scores.get(cid) == 1.0)
+        p_calls = sum(cum_calls.get(cid, 0) for cid in paired_ids)
+        p_lat = percentile_iqr([cum_lat[cid] for cid in paired_ids if cid in cum_lat])
         batch_stats.append({
             "key": k,
+            "tested_in_batch": len(in_batch),
             "paired_n": len(paired_ids),
             "paired_pass": p_pass,
+            "cumulative_paired_pass": cum_pass,
             "calls_total": p_calls,
-            "calls_per_succ": round(p_calls / p_pass, 2) if p_pass else None,
+            "calls_per_succ": round(p_calls / cum_pass, 2) if cum_pass else None,
             "lat": p_lat,
         })
 
@@ -918,7 +952,7 @@ def main() -> None:
     build_excel(xlsx_path, flow_rows, BATCH_CONFIGS, batch_stats, dataset_manifest, cases)
 
     # 2. Write tidy multi-branch CSV
-    csv_path = OUT_DIR / "eval_comparison_453ea2f_vs_77361fe.csv"
+    csv_path = OUT_DIR / "eval_comparison_453ea2f_to_94254e1.csv"
     with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
         fields = [
             "batch_id", "tested_date", "branch", "commit", "model_tag", "case_id", "title",
@@ -962,9 +996,11 @@ def main() -> None:
         "flow_records_count": len(flow_rows),
     }, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
-    # 4. Build standalone HTML comparison report
-    v453_pass, v773_pass = batch_stats[0]["paired_pass"], batch_stats[-1]["paired_pass"]
-    lat773 = batch_stats[-1]["lat"]
+    # 4. Build standalone 3-version HTML comparison report (453ea2f -> 77361fe -> 94254e1)
+    v453_pass = batch_stats[0]["cumulative_paired_pass"]
+    v773_pass = batch_stats[1]["cumulative_paired_pass"]
+    v942_pass = batch_stats[-1]["cumulative_paired_pass"]
+    lat_latest = batch_stats[-1]["lat"]
 
     def esc(x: Any) -> str:
         return html.escape(str(x if x is not None else "—"))
@@ -976,29 +1012,35 @@ def main() -> None:
             return '<span class="badge badge-fail">FAIL</span>'
         return f'<span class="badge badge-obs">{esc(label)}</span>'
 
-    b1_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == BATCH_CONFIGS[0]["batch_id"]}
-    b2_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == BATCH_CONFIGS[-1]["batch_id"]}
+    b1_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == "B01"}
+    b2_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == "B02"}
+    b3_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == "B03"}
 
     trs = []
     for cid in ordered_cases:
-        r1, r2 = b1_map.get(cid), b2_map.get(cid)
-        ref = r2 or r1
-        tags = "".join(f"<span class='tag'>{esc(ref[k])}</span>" for k in ("task_mode", "mechanism", "difficulty", "evidence_condition"))
-        defs = " ".join(f"<span class='def-pill'>{esc(d)}</span>" for d in ref["defects"].split(",") if d and d != "—") or "<span class='muted'>—</span>"
-        row_cls = "row-improved" if (r2 and r2["delta_label"].startswith(("修复转绿", "流程改善"))) else ("row-fail" if (r2 and r2["verdict_label"] == "FAIL") else "")
+        r1, r2, r3 = b1_map.get(cid), b2_map.get(cid), b3_map.get(cid)
+        latest = r3 or r2 or r1
+        tags = "".join(f"<span class='tag'>{esc(latest[k])}</span>" for k in ("task_mode", "mechanism", "difficulty", "evidence_condition"))
+        defs = " ".join(f"<span class='def-pill'>{esc(d)}</span>" for d in latest["defects"].split(",") if d and d != "—") or "<span class='muted'>—</span>"
+        improved = (r3 and r3["delta_label"].startswith("修复转绿")) or (r2 and r2["delta_label"].startswith(("修复转绿", "流程改善")))
+        row_cls = "row-improved" if improved else ""
         c1_html = f"{badge_html(r1['verdict_label'])}<div class='note'>{esc(r1['detail_note'])}</div><div class='muted'>{esc(r1['tested_date'])} · {esc(r1['latency_s'])}s / {esc(r1['llm_calls'])}次</div>" if r1 else "<span class='badge badge-na'>未纳入</span>"
-        c2_html = f"{badge_html(r2['verdict_label'])} <span class='tag'>{esc(r2['delta_label'])}</span><div class='note'>{esc(r2['detail_note'])}</div><div class='muted'>{esc(r2['tested_date'])} · {esc(r2['latency_s'])}s / {esc(r2['llm_calls'])}次 · 事实:{esc(r2['factual_zh'])} · 完整:{esc(r2['complete_zh'])}</div>" if r2 else "—"
-        trs.append(f"<tr class='{row_cls}'><td><strong>{esc(cid)}</strong><br><span class='muted'>{esc(ref['title'])}</span><br>{tags}</td><td>{defs}</td><td>{c1_html}</td><td>{c2_html}</td></tr>")
+        c2_html = f"{badge_html(r2['verdict_label'])} <span class='tag'>{esc(r2['delta_label'])}</span><div class='note'>{esc(r2['detail_note'])}</div><div class='muted'>{esc(r2['tested_date'])} · {esc(r2['latency_s'])}s</div>" if r2 else "—"
+        c3_html = (
+            f"{badge_html(r3['verdict_label'])} <span class='tag'>{esc(r3['delta_label'])}</span><div class='note'>{esc(r3['detail_note'])}</div><div class='muted'>{esc(r3['tested_date'])} · {esc(r3['latency_s'])}s / {esc(r3['llm_calls'])}次 · 事实:{esc(r3['factual_zh'])}</div>"
+            if r3 else "<span class='badge badge-na'>代码未改动（沿用 B02）</span>"
+        )
+        trs.append(f"<tr class='{row_cls}'><td><strong>{esc(cid)}</strong><br><span class='muted'>{esc(latest['title'])}</span><br>{tags}</td><td>{defs}</td><td>{c1_html}</td><td>{c2_html}</td><td>{c3_html}</td></tr>")
 
-    html_out = OUT_DIR / "eval_comparison_453ea2f_vs_77361fe.html"
+    html_out = OUT_DIR / "eval_comparison_453ea2f_to_94254e1.html"
     html_out.write_text(f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>document_agent 自动规则评测版本对比报告</title>
+<title>document_agent 自动规则评测三版本对比报告（453ea2f → 77361fe → 94254e1）</title>
 <style>
   :root {{ --bg:#f6f8fb; --card:#fff; --text:#1b2430; --muted:#64748b; --border:#e2e8f0; --accent:#2563eb; }}
   * {{ box-sizing:border-box; }} body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }}
-  .wrap {{ max-width:1220px; margin:0 auto; padding:26px 20px 52px; }}
-  .hero {{ background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%); color:#fff; border-radius:14px; padding:24px 28px; margin-bottom:20px; }}
+  .wrap {{ max-width:1320px; margin:0 auto; padding:26px 20px 52px; }}
+  .hero {{ background:linear-gradient(135deg,#064e3b 0%,#1e3a8a 100%); color:#fff; border-radius:14px; padding:24px 28px; margin-bottom:20px; }}
   .hero h1 {{ margin:0 0 8px; font-size:23px; }} .hero p {{ margin:0; opacity:.9; font-size:13.5px; }}
   .chips {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; font-size:12px; }}
   .chip {{ background:rgba(255,255,255,.15); padding:4px 10px; border-radius:999px; }}
@@ -1009,42 +1051,42 @@ def main() -> None:
   .kpi.good .val {{ color:#15803d; }} .kpi .sub {{ font-size:12px; color:var(--muted); }}
   .card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:18px; }}
   .card h2 {{ margin:0 0 11px; font-size:16.5px; border-left:4px solid var(--accent); padding-left:10px; }}
-  .callout {{ background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:13px 15px; font-size:13.5px; margin-bottom:16px; }}
-  table {{ width:100%; border-collapse:collapse; font-size:13px; }}
-  th,td {{ border-bottom:1px solid var(--border); padding:9px 10px; text-align:left; vertical-align:top; }}
+  .callout {{ background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:13px 15px; font-size:13.5px; margin-bottom:16px; color:#14532d; }}
+  table {{ width:100%; border-collapse:collapse; font-size:12.5px; }}
+  th,td {{ border-bottom:1px solid var(--border); padding:9px 8px; text-align:left; vertical-align:top; }}
   th {{ background:#f8fafc; font-weight:600; color:#334155; }}
-  tr.row-improved {{ background:#f0fdf4; }} tr.row-fail {{ background:#fef2f2; }}
+  tr.row-improved {{ background:#f0fdf4; }}
   .badge {{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }}
   .badge-pass {{ background:#dcfce7; color:#166534; }} .badge-fail {{ background:#fee2e2; color:#991b1b; }}
   .badge-obs {{ background:#e0f2fe; color:#075985; }} .badge-na {{ background:#f1f5f9; color:#475569; }}
   .tag {{ display:inline-block; margin:3px 3px 0 0; padding:1px 6px; border-radius:4px; background:#f1f5f9; color:#334155; font-size:11px; }}
   .def-pill {{ display:inline-block; margin:0 3px 3px 0; padding:1px 6px; border-radius:4px; background:#ede9fe; color:#5b21b6; font-size:11px; font-family:ui-monospace,monospace; }}
-  .note {{ margin-top:4px; font-size:12px; color:#334155; }} .muted {{ color:var(--muted); font-size:12px; }}
+  .note {{ margin-top:4px; font-size:12px; color:#334155; }} .muted {{ color:var(--muted); font-size:11.5px; }}
   code {{ background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }}
 </style></head><body><div class="wrap">
   <div class="hero">
-    <h1>document_agent 自动规则评测版本对比报告</h1>
-    <p>基线批次 B01（<code>feature/skills-system@453ea2f</code>, 2026-11-21）vs 候选批次 B02（<code>feature/skills-system@77361fe</code>, 2026-12-07）｜评分器 <code>{esc(re_eval.EVALUATOR_VERSION)}</code></p>
+    <h1>document_agent 第一期收官：三版本自动规则评测对比报告</h1>
+    <p>B01（<code>453ea2f</code>, 11-21） → B02（<code>77361fe</code>, 12-07） → B03（<code>94254e1</code>, 12-13，仅改 <code>kg_retrieve_node.py</code>）｜评分器 <code>{esc(re_eval.EVALUATOR_VERSION)}</code></p>
     <div class="chips">
       <span class="chip">模型：WorkBuddy DeepSeek-V4.1-Flash (T=0)</span>
       <span class="chip">M1 冻结题库：{esc(dataset_manifest['dataset_version'])} (18例: 15核心+10冒烟)</span>
-      <span class="chip">离线重评分：0 模型调用成本</span>
+      <span class="chip">放行结论：GO（客户端 15/15 缺陷全部清零）</span>
       <span class="chip">生成：{esc(datetime.now(TZ).strftime('%Y-%m-%d %H:%M'))}</span>
     </div>
   </div>
   <div class="callout">
-    <strong>收敛结论与合入建议：</strong>在统一 <code>@DS-T0</code> 基线下，配对 13 例硬性任务成功率由 <strong>{v453_pass}/13（{v453_pass/13*100:.1f}%）</strong> 提升至 <strong>{v773_pass}/13（{v773_pass/13*100:.1f}%，+{(v773_pass-v453_pass)/13*100:.1f}pp）</strong>；每成功任务调用由 <strong>{batch_stats[0]['calls_per_succ']} 次降至 {batch_stats[-1]['calls_per_succ']} 次（-7.3%）</strong>；客户端 15 条缺陷已闭环 <strong>14 条（93.3%）</strong>，仅剩 <code>DEF-014</code> 1 处定位（<code>kg_retrieve_node.py:561,982-990</code>），建议开发微调后即合入 <code>develop</code>。
+    <strong>第一期收官结论（建议合入 develop）：</strong>在统一 <code>@DS-T0</code> 基线下，最后一个客户端遗留缺陷 <code>DEF-014</code> 已于 <code>94254e1</code> 复验通过并正式关闭（客户端 <strong>15/15 = 100% 清零</strong>；独立后端 <code>DEF-007</code> 单列不阻塞）。配对 13 例硬性任务成功率实现三连跳：<strong>{v453_pass}/13（{v453_pass/13*100:.1f}%） → {v773_pass}/13（{v773_pass/13*100:.1f}%） → {v942_pass}/13（{v942_pass/13*100:.1f}%，+23.1pp）</strong>，落盘/门禁合规率 <strong>100%（13/13）</strong>，0 回归退化。
   </div>
   <div class="grid-4">
-    <div class="kpi good"><div class="lbl">配对硬性任务成功率</div><div class="val">{v773_pass/13*100:.1f}% <span style="font-size:15px;">(+15.4pp)</span></div><div class="sub">B01: {v453_pass}/13 → B02: {v773_pass}/13（落盘/门禁 12/13）</div></div>
-    <div class="kpi good"><div class="lbl">客户端缺陷闭环率</div><div class="val">14 / 15 <span style="font-size:15px;">(93.3%)</span></div><div class="sub">仅剩 DEF-014；历史与题库全保留在 5 表多维 Excel</div></div>
-    <div class="kpi"><div class="lbl">每成功任务调用成本</div><div class="val">{batch_stats[-1]['calls_per_succ']} 次</div><div class="sub">B01: {batch_stats[0]['calls_per_succ']} 次 · P50={lat773['p50']}s / IQR={lat773['iqr']}s</div></div>
-    <div class="kpi good"><div class="lbl">原稿保护 & 回归退化数</div><div class="val">100% / 0</div><div class="sub">14/14 原稿未变 · 0 条 PASS→FAIL 回归退化</div></div>
+    <div class="kpi good"><div class="lbl">配对硬性任务成功率</div><div class="val">{v942_pass/13*100:.1f}% <span style="font-size:15px;">(+23.1pp)</span></div><div class="sub">B01 {v453_pass}/13 → B02 {v773_pass}/13 → B03 {v942_pass}/13（落盘/门禁 13/13）</div></div>
+    <div class="kpi good"><div class="lbl">客户端缺陷闭环率</div><div class="val">15 / 15 <span style="font-size:15px;">(100%)</span></div><div class="sub">DEF-014 已于 94254e1 关闭；历史与题库全留存在 5 表 Excel</div></div>
+    <div class="kpi"><div class="lbl">每成功任务调用成本</div><div class="val">{batch_stats[-1]['calls_per_succ']} 次</div><div class="sub">B01: {batch_stats[0]['calls_per_succ']} 次 · P50={lat_latest['p50']}s / IQR={lat_latest['iqr']}s</div></div>
+    <div class="kpi good"><div class="lbl">原稿保护 & 回归退化数</div><div class="val">100% / 0</div><div class="sub">全部批次原稿未变 · 0 条 PASS→FAIL 回归退化</div></div>
   </div>
   <div class="card">
-    <h2>逐例离线自动重评分对比（基线批次 vs 候选批次）</h2>
+    <h2>逐例三版本离线自动重评分对比（B01 → B02 → B03）</h2>
     <table>
-      <thead><tr><th style="width:28%;">用例与四维标签</th><th style="width:12%;">关联缺陷</th><th style="width:27%;">基线批次 B01</th><th style="width:33%;">候选批次 B02（自动判分与变化）</th></tr></thead>
+      <thead><tr><th style="width:22%;">用例与四维标签</th><th style="width:10%;">关联缺陷</th><th style="width:22%;">B01 (453ea2f)</th><th style="width:23%;">B02 (77361fe)</th><th style="width:23%;">B03 (94254e1)</th></tr></thead>
       <tbody>{''.join(trs)}</tbody>
     </table>
   </div>

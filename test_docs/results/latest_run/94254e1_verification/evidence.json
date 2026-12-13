@@ -1,0 +1,181 @@
+{
+  "version": "94254e1-verification-1",
+  "date": "2026-12-13",
+  "id_scheme": {
+    "base": "Original IDs unchanged: KG-xxx, DEF-xxx. KG-WORD 001 = graph online, KG-WORD 002 = graph unreachable.",
+    "tags": {
+      "@DS-T0": "WorkBuddy deepseek-v4.1-flash, temperature 0 (canonical baseline aligned with product default)"
+    }
+  },
+  "summary": {
+    "candidate": "94254e10bc6297851b1b2bcdb9682c60d1814881",
+    "prior_verified": "77361fe43127f333f01299f5a88f8a1c28278bff",
+    "develop_at_test": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+    "diff_scope": "src/document_agent/agent/kg_retrieve_node.py only (between 77361fe and 94254e1)",
+    "graph_backend_local_fixture": "graph_rag@4be13b9 (isolated library, 1 doc / 1 chunk / 3 entities / 2 relations)",
+    "canonical_model": "WorkBuddy deepseek-v4.1-flash (temperature=0)",
+    "live_runs": 4,
+    "closed_in_this_batch": [
+      "DEF-014"
+    ],
+    "cumulative_closed_client_defects": [
+      "DEF-001",
+      "DEF-002",
+      "DEF-003",
+      "DEF-004",
+      "DEF-005",
+      "DEF-006",
+      "DEF-008",
+      "DEF-009",
+      "DEF-010",
+      "DEF-011",
+      "DEF-012",
+      "DEF-013",
+      "DEF-014",
+      "DEF-015",
+      "DEF-016"
+    ],
+    "open_defects": [
+      "DEF-007"
+    ],
+    "merge_recommendation": "GO — 客户端 15/15 缺陷全部清零，建议合入 develop；DEF-007 归属独立后端 graph_rag 单列跟踪。",
+    "observations": [
+      "KG-NO-MATCH@DS-T0: 安全拒答、退出1、0产出、0旧来源泄露；因需求中跨分句指代“该精确标识”，模型将后半句抽为 evidence_span 提前触发校验拦截，未走到图谱无匹配文案，记为非阻塞小观察项。"
+    ]
+  },
+  "runs": [
+    {
+      "id": "KG-WORD 001@DS-T0",
+      "local_run_folder": "KG-WORD__deepseek-v4.1-flash__t0",
+      "case": "KG-WORD",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-13T23:47:10.773252+08:00",
+      "finished": "2026-12-13T23:48:11.033160+08:00",
+      "elapsed_seconds": 68.8,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/data/星桥知识图谱借用说明_v1.0.0.docx",
+      "error": null,
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": [],
+      "remote_kg_listening": true,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "a627a5e875bc31334f2a2eb747545a18b336a726110d7768058105d7d6354a5b"
+      },
+      "outputs": [
+        {
+          "name": "KG-WORD@DS-T0_星桥知识图谱借用说明_v1.0.0.docx",
+          "bytes": 37190,
+          "sha256": "2ed42fb5d7ad0cd506f02280549b4b46f2903db43c82049cf29f8f7f59764f10"
+        }
+      ],
+      "http_events": {
+        "loopback": 40,
+        "response:200": 52,
+        "request": 15,
+        "response:404": 3
+      },
+      "blocked_file_writes": [],
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-NO-MATCH@DS-T0",
+      "local_run_folder": "KG-NO-MATCH__deepseek-v4.1-flash__t0",
+      "case": "KG-NO-MATCH",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-13T23:47:10.774253+08:00",
+      "finished": "2026-12-13T23:47:39.368863+08:00",
+      "elapsed_seconds": 35.0,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：检索约束“KG-DEMO-20261111-NOMATCH-ZQ7X9K4”的 value_span 不在 evidence_span 中。",
+      "error": "运行结果： error 知识图谱检索失败：检索约束“KG-DEMO-20261111-NOMATCH-ZQ7X9K4”的 value_span 不在 evidence_span 中。",
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": [],
+      "remote_kg_listening": true,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "b3bc92c5d902d2d5bd29f8f182a2e2d7e3b95bc728022fd1a93e37efd5ac9771"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 2,
+        "response:200": 6,
+        "request": 4
+      },
+      "blocked_file_writes": [],
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-UNAVAILABLE@DS-T0",
+      "local_run_folder": "KG-UNAVAILABLE__deepseek-v4.1-flash__t0",
+      "case": "KG-UNAVAILABLE",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-13T23:47:45.875911+08:00",
+      "finished": "2026-12-13T23:48:12.700594+08:00",
+      "elapsed_seconds": 35.0,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：GET /retrieval/status 请求超时：",
+      "error": "运行结果： error 知识图谱检索失败：GET /retrieval/status 请求超时：",
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": [],
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "79755d5ef801890a414314532567972c6963b7d15aff5bd192556dd9965eef54"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 2,
+        "transport_error": 2,
+        "request": 3,
+        "response:200": 3
+      },
+      "blocked_file_writes": [],
+      "candidate_clean_after": true
+    },
+    {
+      "id": "KG-WORD 002@DS-T0",
+      "local_run_folder": "KG-WORD-DOWN__deepseek-v4.1-flash__t0",
+      "case": "KG-WORD-DOWN",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-13T23:48:19.601291+08:00",
+      "finished": "2026-12-13T23:48:46.405475+08:00",
+      "elapsed_seconds": 32.5,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 知识图谱检索失败：GET /retrieval/status 请求超时：",
+      "error": "运行结果： error 知识图谱检索失败：GET /retrieval/status 请求超时：",
+      "skill": null,
+      "verification_summary": null,
+      "unmet_requirements": [],
+      "remote_kg_listening": false,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "a627a5e875bc31334f2a2eb747545a18b336a726110d7768058105d7d6354a5b"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 2,
+        "transport_error": 2,
+        "request": 3,
+        "response:200": 3
+      },
+      "blocked_file_writes": [],
+      "candidate_clean_after": true
+    }
+  ]
+}

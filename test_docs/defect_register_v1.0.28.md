@@ -1,5 +1,7 @@
 # document_agent 缺陷登记表 v1.0.28
 
+2026-12-13 在开发修复 DEF-014 后提测的 `feature/skills-system@94254e1`（相对 `77361fe` 仅改动 `src/document_agent/agent/kg_retrieve_node.py`）上，沿用 **`@DS-T0`（WorkBuddy `deepseek-v4.1-flash` 温度 0）** 主基线完成全部 4 项图谱联调定向复验（`KG-WORD 001/002`、`KG-NO-MATCH`、`KG-UNAVAILABLE`，4/4 全部通过；此前同日先实测拦截中间提交 `40d77fa` 两处边界问题并推动在 `94254e1` 补齐）。最后一个客户端遗留缺陷 **DEF-014 正式关闭**，至此第一期 **15 条客户端缺陷实现 15/15（100%）全部清零**，放行合入 `develop`（GO）；独立后端 **DEF-007**（归属 `graph_rag` 仓库）继续单列跟踪，不阻塞客户端合入。[94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [三版本自动对比报告](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)
+
 2026-12-06～07 在开发 11 月 27 日提测的 `feature/skills-system@77361fe` 上，统一按与产品默认一致的 **WorkBuddy `deepseek-v4.1-flash` 温度 0（`@DS-T0`）** 基线完成 14 次真实复验与 8 项离线复检，并同步核对远端 `graph_rag@90fd60b`。经测试方审阅授权：**客户端 15 条缺陷中 14 条已直接复验通过并正式关闭**（DEF-001～006、008～013、015、016），仅 **DEF-014** 因计划器将输出标题派生词列入实体触发一票否决暂不能关闭；**DEF-007** 属独立后端 `graph_rag` 仍待修复，不阻塞客户端合入。另记录 `SK-003` 无 Skill 检索限额与 `CP-011` WorkBuddy 下 `rewrite_node` 缺纯文本兜底两项非阻塞观察项，不新开阻断缺陷。[77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [脱敏证据](results/latest_run/77361fe_verification/evidence.json)
 
 2026-11-21 在开发提测的 `feature/skills-system@453ea2f` 上复测 DEF-001～DEF-012（DEF-007 属后端，未测）。DEF-001、002、008、011 原例通过，DEF-009 无匹配例通过但引入回归，其余未通过、部分改善或未覆盖。新登记 DEF-013～DEF-015。同日 `@DS-T0` 对照中，DEF-005 原例通过，DEF-014、015 照样复现，并新登记 DEF-016。运行编号沿用原用例编号，`-R2` 表示第二次运行，`@Hy3`、`@DS`、`@DS-T0` 表示模型与温度，见[编号说明](results/latest_run/453ea2f_verification/README.md#编号与标识符)。[453ea2f 核验](results/latest_run/453ea2f_verification/README.md)
@@ -29,11 +31,11 @@
 | DEF-011 | 建议P2 | **已关闭**（`77361fe@DS-T0` SK-004 补查齐全，8/8 通过） | Skill 检索缺项后，重复查询被跳过，流程带着缺项进入写作 | SK-004、SK-006 |
 | DEF-012 | 建议P2 | **已关闭**（`77361fe` 离线 3/3 通过，全部 14 次实测首次解析成功） | Hy3 将管理动作空值返回为字符串，普通与 Skill 写作均走新建兜底 | SK-003、SK-004 |
 | DEF-013 | 建议P1 | **已关闭**（`77361fe` 标点归一化离线 5/5 通过，CP-009@DS-T0 通过） | 模型改写引号后，范围依据被判为未逐字取自用户指令 | CP-009 |
-| DEF-014 | 建议P1 | **待修复（唯一客户端未关项）**；`KG-DEMO-20261102` 已命中，但标题派生词 `星桥知识图谱` 触发一票否决 | 文档测试标识不是实体名，正常资料被判为未找到 | KG-WORD 001 |
+| DEF-014 | 建议P1 | **已关闭**（`94254e1@DS-T0` KG-WORD 001 通过，落盘 172 字合规 Word，4 项图谱全通过） | 文档测试标识不是实体名，正常资料被判为未找到 | KG-WORD 001 |
 | DEF-015 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-010 原标题保持 Title、正文保持 Normal 且无大纲级） | 仅格式调整时把正文和原标题改为二级标题 | CP-010 |
 | DEF-016 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-002 按目标主题过滤受保护事实，不再误报 T1/L8） | 约束校验把用户排除的干扰数值列为必须保留 | CP-002 |
 
-[77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [77361fe 脱敏证据](results/latest_run/77361fe_verification/evidence.json) · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [历史报告与真实成果页](results/latest_run/README.md)
+[94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [94254e1 脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [历史报告与真实成果页](results/latest_run/README.md)
 
 ## 2. 完整记录规则
 
@@ -60,7 +62,9 @@
 
 ## 4. 基线与证据
 
-- **本轮收敛复验（2026-12-06～07）**：固定 `feature/skills-system@77361fe43127f333f01299f5a88f8a1c28278bff`，统一使用与产品默认一致的 WorkBuddy `deepseek-v4.1-flash` 温度 0（`@DS-T0`）基线，执行 14 次真实运行与 8 项离线复检（8/8 通过），隔离图谱使用 `graph_rag@4be13b9`（运行后已停库），并核对远端 `graph_rag@90fd60b`。全部输入原稿哈希与候选工作树干净，经审阅授权关闭 14 条客户端缺陷（DEF-001～006、008～013、015、016），保留 DEF-014 与独立后端 DEF-007 待修复。详见[77361fe 复验报告](results/latest_run/77361fe_verification/README.md)与[脱敏 JSON](results/latest_run/77361fe_verification/evidence.json)。
+- **第一期收官定向复验（2026-12-13）**：固定 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`（相对 `77361fe` 仅修改 `src/document_agent/agent/kg_retrieve_node.py`），沿用 `@DS-T0`（WorkBuddy `deepseek-v4.1-flash` 温度 0）主基线与隔离 `graph_rag@4be13b9`（运行后已停库），完成全部 4 项图谱联调实测（`KG-WORD 001/002`、`KG-NO-MATCH`、`KG-UNAVAILABLE`，4/4 通过，输入与候选工作树干净）。正式关闭最后一条客户端遗留缺陷 DEF-014，客户端 15/15（100%）清零，放行合入 `develop`（独立后端 DEF-007 单列跟踪）。同日先对中间提交 `40d77fa` 实测拦截两处真实模型边界问题并在 `94254e1` 复验确认修复。详见[94254e1 复验报告](results/latest_run/94254e1_verification/README.md)、[脱敏 JSON](results/latest_run/94254e1_verification/evidence.json)与[三版本自动对比报告](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)。
+
+- **上轮全面收敛复验（2026-12-06～07）**：固定 `feature/skills-system@77361fe43127f333f01299f5a88f8a1c28278bff`，统一使用与产品默认一致的 WorkBuddy `deepseek-v4.1-flash` 温度 0（`@DS-T0`）基线，执行 14 次真实运行与 8 项离线复检（8/8 通过），隔离图谱使用 `graph_rag@4be13b9`（运行后已停库），并核对远端 `graph_rag@90fd60b`。全部输入原稿哈希与候选工作树干净，经审阅授权关闭 14 条客户端缺陷（DEF-001～006、008～013、015、016），保留 DEF-014 与独立后端 DEF-007 待修复。详见[77361fe 复验报告](results/latest_run/77361fe_verification/README.md)与[脱敏 JSON](results/latest_run/77361fe_verification/evidence.json)。
 
 - 历史 v28（2026-11-06）：f5短TXT新建无Skill/显式Skill各一次，两份原Word及实际页保留；同源同请求、原稿及源码保持。详见[本轮JSON](results/latest_run/review_evidence_v1.0.28.json)。本轮数据库已停止，没有新增或正式关闭缺陷；测试资料的提交与推送状态以Git历史为准。
 
@@ -587,6 +591,8 @@ patch表格重建及有限格式复制实现与原作者相同；已确认本机
 **影响与回归。** CP-009 因此无法进入 DEF-005 的单元格修改路径。修复后应复跑原 CP-009，并核对引号、书名号和全半角标点差异的范围依据。真正不在原话中的范围仍须拒绝。
 
 ### DEF-014 图谱精确标识检查把文档测试标识当作实体名，误拒正常资料
+
+**2026-12-13 `94254e1`（`@DS-T0`）复验：已关闭。** 开发在 `40d77fa` 重构 `kg_retrieve_node.py` 的约束解析、原文依据校验与冲突处理后，测试先在 `40d77fa` 实测拦截两处真实模型边界问题（`value` 与 `value_span` 严格全等误拒 `测试标识KG-DEMO-20261102`、`KG-NO-MATCH` 将输出文件名 `.docx` 误入 `must_include`）；开发在 `94254e1` 补充 `identifier` token 边界匹配与输出命名语境两层保护后，`KG-WORD 001@DS-T0` 一次通过（68.8s，`task_success=1.0`，`factual=1.0`）：显式约束干净抽出 `只允许=['KG-DEMO-20261102']`（无标题派生词或输出文件名误入），落盘 Word 共 172 个正文非空白字符（≤200）、0 表格、全宋体黑字，演示一组、演示人员甲、最多借用 3 天、押金与联系电话未提供、《`minimal_sample_v1.0.0.txt`》与纯虚构声明全部准确。同轮邻近场景 `KG-NO-MATCH`、`KG-UNAVAILABLE`、`KG-WORD 002` 均安全拒答（退出 1、0 产出、0 旧来源泄露，无回归；另附记 `KG-NO-MATCH` 跨分句指代提前被 `evidence_span` 拦截为非阻塞小观察）。[Word](results/latest_run/94254e1_verification/KG-WORD@DS-T0_星桥知识图谱借用说明_v1.0.0.docx) · [94254e1 复验报告](results/latest_run/94254e1_verification/README.md)
 
 **2026-12-06～07 `77361fe`（`@DS-T0`）复验：不能关闭，待修复（唯一客户端未关闭项）。** `d0e10e2` 已将匹配语料扩展至分块正文，`KG-DEMO-20261102` 与 `星桥` 不再误报缺失；但 `KG-WORD 001@DS-T0` 中计划器将用户指定的新文档标题词 **`星桥知识图谱`** 也列入 `plan.entities`，`kg_retrieve_node.py:561`（`_missing_plan_entities`）与 `982-990` 行仍按“任一计划实体未命中即整单拒答”处理，报 `知识图谱中未找到指定标识：星桥知识图谱`、退出 1、0 产出。建议区分显式强标识与普通/标题派生词，或在已有精确标识/有效分块命中时不因多余派生词一票否决；修复后复跑 `KG-WORD 001` 与 `KG-NO-MATCH` 即可关闭。
 
