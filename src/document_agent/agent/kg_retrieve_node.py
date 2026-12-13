@@ -685,6 +685,10 @@ KG_CONSTRAINT_PROMPT = """你是企业文档智能体中的知识图谱检索意
 例如，“只检索设备维护相关资料”属于主题范围；
 “只依据设备维护制度”属于证据来源限制。
 
+“另存为/保存为/导出为/命名为/输出为/文件名”后面的文件名是输出命名要求，
+不是检索约束，也不是检索主题；不要把它放进 constraints 或 retrieval_topics。
+只有用户明确要求“检索/引用/依据/使用某份已有文档”时，才可以把文档作为检索约束。
+
 只提取用户明确提出的要求，不得根据文档标题、检索计划、知识图谱内容或助手历史推断用户约束。
 每项约束必须提供用户原话中的 value_span 和 evidence_span；value_span 必须是 evidence_span 的子串。
 value 必须忠实于用户指定的对象，不得自行补充或编造。
@@ -733,6 +737,7 @@ def parse_kg_constraints(
             "检索约束解析失败："
             + (diagnostics.get("last_error") or "模型未返回可解析的结构化结果")
         )
+    _strip_output_filename_constraints(result, text)
     return result
 
 
@@ -741,6 +746,76 @@ _RESTRICTION_CUE_RE = re.compile(
     r"只检索|仅检索|只依据|仅依据|只使用|仅使用|必须来自|限定为|只用|仅用|只查|仅查"
     r"|不要检索|不得使用|禁止使用|排除|不使用|不检索|不依据"
 )
+_OUTPUT_CUE_RE = re.compile(
+    r"另存为|保存为|导出为|命名为|输出为|另存至|保存至|文件名"
+)
+_FILENAME_RE = re.compile(
+    r"[^\s，,。；;！？\n《》\"“”'‘’]+\.(?:docx|doc|pdf|xlsx|xls|pptx|ppt|txt|md|csv)",
+    re.IGNORECASE,
+)
+
+
+def _output_filenames(user_text: str) -> set:
+    """只提取“另存为/保存为/导出为/命名为”等输出命名语境下的文件名。"""
+    result: set = set()
+    for clause in re.split(r"[，,。；;！？\n]", str(user_text or "")):
+        cue = _OUTPUT_CUE_RE.search(clause)
+        if not cue:
+            continue
+        tail = clause[cue.end():]
+        for match in _FILENAME_RE.finditer(tail):
+            key = _name_key(match.group(0).strip("《》\"“”'‘’"))
+            if key:
+                result.add(key)
+    return result
+
+
+def _matches_output_filename(
+    value: str,
+    value_span: str,
+    evidence_span: str,
+    output_filenames: set,
+) -> bool:
+    if not output_filenames or not _OUTPUT_CUE_RE.search(evidence_span or ""):
+        return False
+    for raw in (value, value_span):
+        key = _name_key(raw)
+        if not key:
+            continue
+        if any(key == item or key in item or item in key for item in output_filenames):
+            return True
+    return False
+
+
+def _strip_output_filename_constraints(
+    result: KGConstraintParseResult,
+    user_text: str,
+) -> None:
+    """输出文件名不是 KG 检索资料；从 constraints/topics 中移除误识别项。"""
+    output_filenames = _output_filenames(user_text)
+    if not output_filenames:
+        return
+    result.constraints = [
+        item
+        for item in result.constraints
+        if not (
+            _matches_output_filename(
+                item.value, item.value_span, item.evidence_span, output_filenames
+            )
+            and (
+                item.kind == "document"
+                or _FILENAME_RE.search(item.value or "")
+                or _FILENAME_RE.search(item.value_span or "")
+            )
+        )
+    ]
+    result.retrieval_topics = [
+        topic
+        for topic in result.retrieval_topics
+        if not _matches_output_filename(
+            topic.value, topic.value, topic.evidence_span, output_filenames
+        )
+    ]
 
 
 def _evidence_is_title_only(item: KGExplicitConstraint, user_text: str) -> bool:
@@ -762,6 +837,25 @@ def _evidence_is_title_only(item: KGExplicitConstraint, user_text: str) -> bool:
         if _RESTRICTION_CUE_RE.search(prefix):
             return False
         return True
+    return False
+
+
+def _value_matches_span(item: KGExplicitConstraint) -> bool:
+    """value 与 value_span 一致性校验。
+
+    identifier 允许 value 作为完整 token 出现在 value_span 中，例如
+    value=KG-DEMO-20261102、value_span=测试标识KG-DEMO-20261102；
+    但 KG-DEMO-1 不能匹配 KG-DEMO-10。
+    entity/document 保持严格归一化相等，避免放松实体/文档边界。
+    """
+    value = normalize_span(item.value).casefold()
+    span = normalize_span(item.value_span).casefold()
+    if not value or not span:
+        return False
+    if value == span:
+        return True
+    if item.kind == "identifier":
+        return _identifier_hit(item.value, item.value_span)
     return False
 
 
@@ -800,7 +894,7 @@ def validate_kg_constraints(
             raise KGConstraintError(
                 f"检索约束“{item.value}”的 value_span 不在 evidence_span 中。"
             )
-        if normalize_span(item.value).casefold() != normalize_span(item.value_span).casefold():
+        if not _value_matches_span(item):
             raise KGConstraintError(
                 f"检索约束 value“{item.value}”与 value_span“{item.value_span}”不一致。"
             )
@@ -852,11 +946,19 @@ def _constraint_tokens(text: Any) -> List[str]:
 
 
 def _identifier_hit(identifier: str, text: Any) -> bool:
-    """完整 token 匹配：KG-DEMO-1 不会命中 KG-DEMO-1-OLD。"""
+    """完整 token 匹配：KG-DEMO-1 不会命中 KG-DEMO-1-OLD。
+
+    对“设备-甲-001”这类中英混合标识，额外允许 CJK 前缀紧邻的情况；
+    仍要求标识边界，避免 KG-DEMO-1 误命中 KG-DEMO-10。
+    """
     key = _name_key(identifier)
     if not key:
         return False
-    return key in set(_constraint_tokens(text))
+    if key in set(_constraint_tokens(text)):
+        return True
+    normalized = unicodedata.normalize("NFKC", str(text or "")).casefold()
+    pattern = rf"(?<![a-z0-9.-]){re.escape(key)}(?![a-z0-9.-])"
+    return re.search(pattern, normalized) is not None
 
 
 def _entity_registry(
