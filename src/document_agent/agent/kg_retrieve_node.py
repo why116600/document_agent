@@ -55,13 +55,15 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import re
 import unicodedata
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from agent_core import AgentState, get_last_user_text
-from structured_invoke import llm_model_invoke
+from scope_contract import is_grounded, normalize_span
+from structured_invoke import llm_model_invoke, llm_model_invoke_detailed
 from document_agent.retrieve_tool.remote_kg_tool import (
     RemoteKGError,
     RemoteKGNotFoundError,
@@ -90,6 +92,17 @@ CONVERSATION_TURNS = 6  # 规划时回看最近几条消息
 CONVERSATION_CHARS = 2000
 RESOLVE_TEXT_MAX = 19000  # 协议 §10 的 text 上限是 20000，留一点余量
 
+# 中文实体在长文本中做边界判断时允许的前后连接词/泛化尾巴。
+_ENTITY_PREV_OK = frozenset("见据按依用由在对从把将向给为是和与及或的等各该本相有无未已")
+_ENTITY_NEXT_TAILS = (
+    "的", "资料", "记录", "内容", "信息", "文件", "数据", "情况", "要求", "规则",
+    "说明", "报告", "文档", "材料", "附件", "原文", "正文", "相关", "等", "及",
+    "和", "与", "或", "可", "应", "须", "需", "是", "为", "有", "无", "不", "未",
+    "已", "将", "把", "被", "由", "在", "对", "从", "中", "里", "内",
+    "借用", "使用", "申请", "归还", "审批", "检查", "巡检", "制度", "办法", "流程",
+    "标准",
+)
+
 # 关系类型的中文标签，用于把路径/边渲染成人能读的样子
 _EDGE_LABELS = {
     "HAS_CHUNK": "包含分块",
@@ -111,6 +124,69 @@ class KGRetrievalError(RuntimeError):
     """检索流程内部的确定性失败（例如服务未就绪），其消息可直接写进 error 字段。"""
 
 
+class KGConstraintError(KGRetrievalError):
+    """用户显式检索约束无法解析、存在歧义或无法唯一执行。"""
+
+
+class KGExplicitConstraint(BaseModel):
+    """LLM 从用户原始需求中解析出的一条显式检索约束。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["identifier", "entity", "document"] = Field(
+        description="约束对象类型：代码型标识、中文实体、文档名。"
+    )
+    value: str = Field(
+        description="实际约束对象；identifier 保留原标识，entity 保留实体名，document 保留文档名。"
+    )
+    effect: Literal["required", "allow_only", "exclude"] = Field(
+        description=(
+            "required=必须命中但允许其他结果；allow_only=只能使用指定对象，"
+            "命中后还要过滤其他证据；exclude=禁止使用，用于排除检索结果。"
+        )
+    )
+    value_span: str = Field(
+        description="约束对象在用户原话中的具体表达，必须是 evidence_span 的子串。"
+    )
+    evidence_span: str = Field(
+        description="模型判断该约束成立的原文依据，必须逐字出现在用户原始输入中。"
+    )
+    status: Literal["resolved", "ambiguous", "unresolved"] = Field(
+        description="解析状态；只有 resolved 才允许进入强制校验。"
+    )
+
+
+class KGRetrievalTopic(BaseModel):
+    """普通检索主题；只用于扩大召回，不参与强制存在性验证。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(description="普通检索主题，可以是模型对用户表达的合理归纳。")
+    evidence_span: str = Field(
+        description="该主题对应的用户原文依据，必须逐字出现在用户原始输入中。"
+    )
+
+
+class KGConstraintParseResult(BaseModel):
+    """LLM 对用户原始需求的显式约束解析结果。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    constraints: List[KGExplicitConstraint] = Field(
+        description="用户明确要求必须命中、只能使用或禁止使用的对象；普通主题不要放这里。"
+    )
+    retrieval_topics: List[KGRetrievalTopic] = Field(
+        description="仅用于检索的普通主题及其原文依据，不参与强制存在性验证。"
+    )
+    needs_clarification: bool = Field(
+        description="约束对象或语义无法可靠确定时为 true。"
+    )
+    clarification_reason: Optional[str] = Field(
+        default=None,
+        description="需要澄清时给用户看的原因；不需要澄清时为 null。",
+    )
+
+
 class KGSearchPlan(BaseModel):
     """知识图谱检索计划：由大模型根据用户会话决定"怎么查"，本地只做范围裁剪。"""
 
@@ -128,8 +204,9 @@ class KGSearchPlan(BaseModel):
     entities: List[str] = Field(
         default_factory=list,
         description=(
-            "需要从图谱里精确定位的实体名或别名（对话里出现的公司名、人名、产品名、部门名等）。"
-            "拿不准就留空，由检索结果自行决定。"
+            "用于补充知识图谱召回和图遍历的实体候选（对话里出现的人物、组织、产品、部门等）。"
+            "不要把拟生成的文档标题、标题派生词、普通主题词或版本号当作必须命中的实体。"
+            "这些候选只影响检索召回，不决定任务是否允许生成；用户显式要求的标识由程序单独校验。"
         ),
     )
     entity_types: List[str] = Field(
@@ -276,6 +353,7 @@ def build_kg_plan_prompt(
     schema_brief: str,
     entity_types: Sequence[str],
     user_intent: str,
+    retrieval_topics: Sequence[str] = (),
 ) -> str:
     """构建检索规划提示词：说清图谱能查什么，再要求模型给出可执行的检索计划。"""
     if user_intent == "rewrite":
@@ -283,6 +361,14 @@ def build_kg_plan_prompt(
     else:
         task_mode = "全新撰写文档（检索重点是事实、定义、数据、流程）"
     types_hint = "、".join(entity_types) if entity_types else "（图谱未配置实体类型，留空即可）"
+    topics = [str(item).strip() for item in retrieval_topics if str(item).strip()]
+    topics_section = (
+        "【普通检索主题】（仅用于扩大召回，不是强制约束）\n"
+        + "、".join(topics)
+        + "\n\n"
+        if topics
+        else ""
+    )
     return (
         "你是文档写作助手的知识图谱检索规划器。图谱是只读的，包含三类节点："
         "Document（文档）、Chunk（文档分块原文）、Entity（实体：人物/组织/地点/产品/事件/概念等）；"
@@ -291,6 +377,7 @@ def build_kg_plan_prompt(
         f"【任务模式】{task_mode}\n\n"
         f"【用户会话】\n{conversation}\n\n"
         f"【本次检索目标】（上层规划给出的查询意图）\n{target}\n\n"
+        f"{topics_section}"
         f"【图谱概况】\n{schema_brief}\n\n"
         "【可用检索方式】\n"
         "1. keywords：关键词检索，按空格与中英文标点切词，分别在实体名、分块正文、文档标题里匹配；已知专有名词时最有效。\n"
@@ -300,7 +387,9 @@ def build_kg_plan_prompt(
         "5. paths：查两个实体之间的最短关系链（谁和谁怎么连上的）。\n\n"
         "【规划要求】\n"
         f"1. keywords 给 2~{MAX_KEYWORD_QUERIES} 条互补的检索串，只写实体名/职能/术语/动作词，用空格分隔，不要整句、不要标点。\n"
-        "2. entities 列出对话中需要精确落地的实体名或别名；没提到具体实体就留空，不要臆造。\n"
+        "2. entities 列出有助于知识图谱检索和图遍历的实体候选（对话中出现的人物、组织、产品、部门等）；"
+        "没提到具体实体就留空，不要臆造。不要将拟生成文档的标题、标题派生词、普通主题词或版本号"
+        "当作必须命中的实体；entities 只影响检索召回，不决定任务是否允许生成。\n"
         f"3. entity_types 只能从这些类型里选：{types_hint}；不确定就留空表示不限。\n"
         "4. semantic_query 写一句自然语言问句；与 keywords 角度互补，不要照抄 keywords。\n"
         "5. traverse_depth：只要事实/原文证据填 1；只想知道实体本身填 0；"
@@ -310,18 +399,22 @@ def build_kg_plan_prompt(
     )
 
 
-def fallback_plan(target: str) -> KGSearchPlan:
+def fallback_plan(
+    target: str,
+    retrieval_topics: Sequence[str] = (),
+) -> KGSearchPlan:
     """大模型不可用或解析失败时的确定性兜底：直接拿检索目标做关键词与语义查询。"""
+    topics = [str(item).strip() for item in retrieval_topics if str(item).strip()]
     return KGSearchPlan(
         focus=target,
-        keywords=[target],
+        keywords=topics[:MAX_KEYWORD_QUERIES] or [target],
         entities=[],
         entity_types=[],
         semantic_query=target,
         traverse_depth=1,
         max_chunks=4,
         body_chars=1500,
-        reason="大模型规划不可用，按检索目标直接做关键词+语义检索并展开一跳",
+        reason="大模型规划不可用，按检索目标/普通主题直接做关键词+语义检索并展开一跳",
     )
 
 
@@ -332,10 +425,11 @@ def plan_search(
     conversation: str,
     schema: Dict[str, Any],
     user_intent: str,
+    retrieval_topics: Sequence[str] = (),
 ) -> KGSearchPlan:
     """产出并规整检索计划；规划失败时退回兜底计划（不当作检索失败）。"""
     if llm is None:
-        return fallback_plan(target)
+        return fallback_plan(target, retrieval_topics)
 
     entity_types = [str(item) for item in (schema.get("entity_types") or []) if str(item).strip()]
     prompt = build_kg_plan_prompt(
@@ -344,11 +438,12 @@ def plan_search(
         schema_brief=_schema_brief(schema),
         entity_types=entity_types,
         user_intent=user_intent,
+        retrieval_topics=retrieval_topics,
     )
     plan = llm_model_invoke(llm, prompt, KGSearchPlan)
     if plan is None:
         print("【知识图谱检索】检索计划解析失败，改用确定性兜底计划")
-        return fallback_plan(target)
+        return fallback_plan(target, retrieval_topics)
 
     # 模型可能给出超限/空值，这里统一裁剪
     plan.focus = _clip(plan.focus or target, 200)
@@ -521,24 +616,45 @@ def _name_key(text: Any) -> str:
     ).lower()
 
 
+def _split_alias_text(value: Any) -> List[str]:
+    """把字符串别名按中英文逗号、顿号、分号、斜杠拆开。"""
+    return [
+        part.strip()
+        for part in re.split(r"[,，、;；/|]", str(value or ""))
+        if part.strip()
+    ]
+
+
 def _plan_corpus(
     entities: Dict[str, Dict[str, Any]],
     chunks: Dict[str, Dict[str, Any]],
     documents: Dict[str, Dict[str, Any]],
+    *,
+    split_aliases: bool = False,
 ) -> List[str]:
     """把“标识是否真的存在”可能出现的文本收成一份归一化语料。
 
     实体名只覆盖图谱节点；测试标识、编号这类内容常常只写在分块正文或文件名里，
     因此必须把分块与文档的文字一起纳入，否则正常资料会被误判为“未找到”。
+
+    ``split_aliases=True`` 用于显式约束匹配：别名可能是“甲、乙”这样的字符串，
+    需要拆开后逐项比较；默认保持原有普通实体召回口径不变。
     """
     values: List[Any] = []
+
+    def add_aliases(raw: Any) -> None:
+        if isinstance(raw, str):
+            values.extend(_split_alias_text(raw) if split_aliases else [raw])
+        elif isinstance(raw, (list, tuple)):
+            for item in raw:
+                if split_aliases:
+                    values.extend(_split_alias_text(item))
+                else:
+                    values.append(item)
+
     for item in (entities or {}).values():
         values.append(item.get("name"))
-        aliases = item.get("aliases")
-        if isinstance(aliases, str):
-            values.append(aliases)
-        elif isinstance(aliases, (list, tuple)):
-            values.extend(aliases)
+        add_aliases(item.get("aliases"))
         values.append(item.get("description"))
     for item in (chunks or {}).values():
         values.extend(
@@ -546,75 +662,770 @@ def _plan_corpus(
         )
     for item in (documents or {}).values():
         values.extend(item.get(key) for key in ("full_name", "title", "path"))
-    return [key for key in (_name_key(value) for value in values) if key]
+    # 保留空白与标点作为 token 分隔符；只做 NFKC + 大小写归一化。
+    return [
+        unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+        for value in values
+        if str(value or "").strip()
+    ]
 
 
-def _plan_entity_hit(name_key: str, corpus_key: str) -> bool:
-    """计划名称是否能在语料里找到依据。
+KG_CONSTRAINT_PROMPT = """你是企业文档智能体中的知识图谱检索意图解析器。
 
-    只允许“计划名出现在语料中”这一方向：图谱里的泛化实体（如“设备”）不能替
-    具体名称（如“云杉设备”）兜底。别名/省略写法由抛错前的精确检索兜底。
+请理解用户的原始需求，并将其转换为结构化的检索主题与检索约束。
+
+区分以下信息：
+1. retrieval_topics：用户希望检索的业务主题或问题。
+2. required：用户明确要求检索结果必须命中某个对象。
+3. allow_only：用户明确限定只能使用某个实体、标识或文档作为证据来源。
+4. exclude：用户明确禁止检索或使用某个对象。
+
+请根据完整语义判断，不要仅根据个别关键词决定约束类型。
+注意区分检索主题、证据来源限制和最终文档的写作要求。
+例如，“只检索设备维护相关资料”属于主题范围；
+“只依据设备维护制度”属于证据来源限制。
+
+只提取用户明确提出的要求，不得根据文档标题、检索计划、知识图谱内容或助手历史推断用户约束。
+每项约束必须提供用户原话中的 value_span 和 evidence_span；value_span 必须是 evidence_span 的子串。
+value 必须忠实于用户指定的对象，不得自行补充或编造。
+
+如果对象、指代或约束语义无法确定，标记为 ambiguous 或 unresolved，并要求澄清。
+没有对应信息时返回空列表。
+必须显式填写 needs_clarification；需要澄清时填写 clarification_reason，不需要时为 null。
+不要回答用户问题，不要执行检索。严格按照结构化输出 Schema 返回结果。"""
+
+
+def build_kg_constraint_prompt(user_text: str) -> str:
+    return KG_CONSTRAINT_PROMPT + "\n\n【用户原始输入】\n" + str(user_text or "")
+
+
+def parse_kg_constraints(
+    llm: Any,
+    user_text: str,
+) -> KGConstraintParseResult:
+    """用现有结构化输出机制解析用户显式检索约束。
+
+    只负责“用户要求了什么”；标识是否真实存在由后续确定性检索校验。
     """
-    return bool(name_key) and (name_key == corpus_key or name_key in corpus_key)
+    text = str(user_text or "").strip()
+    if not text:
+        return KGConstraintParseResult(
+            constraints=[],
+            retrieval_topics=[],
+            needs_clarification=False,
+            clarification_reason=None,
+        )
+    if llm is None:
+        raise KGConstraintError(
+            "知识图谱检索约束解析不可用，无法安全执行检索。"
+        )
+    result, diagnostics = llm_model_invoke_detailed(
+        llm,
+        build_kg_constraint_prompt(text),
+        KGConstraintParseResult,
+        retry=2,
+        feedback=True,
+        salvage=False,
+        fallback_policy="none",
+    )
+    if result is None:
+        raise KGConstraintError(
+            "检索约束解析失败："
+            + (diagnostics.get("last_error") or "模型未返回可解析的结构化结果")
+        )
+    return result
 
 
-def _missing_plan_entities(
-    plan: KGSearchPlan,
-    entities: Dict[str, Dict[str, Any]],
-    chunks: Optional[Dict[str, Dict[str, Any]]] = None,
-    documents: Optional[Dict[str, Dict[str, Any]]] = None,
-) -> List[str]:
-    """返回计划中要求精确定位、但检索结果里没有依据的名称。
+_TITLE_SPAN_RE = re.compile(r"《[^》]*》|“[^”]*”|\"[^\"]*\"|『[^』]*』")
+_RESTRICTION_CUE_RE = re.compile(
+    r"只检索|仅检索|只依据|仅依据|只使用|仅使用|必须来自|限定为|只用|仅用|只查|仅查"
+    r"|不要检索|不得使用|禁止使用|排除|不使用|不检索|不依据"
+)
 
-    依据范围从“实体名”扩展到分块正文与文档名：编号/测试标识常只出现在原文
-    分块里，只看实体名会误拒正常资料。
+
+def _evidence_is_title_only(item: KGExplicitConstraint, user_text: str) -> bool:
+    """防止模型把书名号内的标题词升级为实体/文档约束。
+
+    这不是语义解析：只检查 evidence_span 是否完全落在标题区间内。
+    identifier 不受影响；标题前紧邻明确的限制词时也放行。
     """
-    names = [str(name).strip() for name in plan.entities if str(name).strip()]
-    if not names:
-        return []
-    corpus = _plan_corpus(entities or {}, chunks or {}, documents or {})
-    missing = []
-    for name in names:
-        key = _name_key(name)
-        if len(key) < 2:
-            # 单字符名称歧义太大，保持原有行为：不当作精确标识
+    if item.kind == "identifier":
+        return False
+    evidence = normalize_span(item.evidence_span)
+    if not evidence:
+        return False
+    text = str(user_text or "")
+    for match in _TITLE_SPAN_RE.finditer(text):
+        if evidence not in normalize_span(match.group(0)):
             continue
-        if not any(_plan_entity_hit(key, corpus_key) for corpus_key in corpus):
-            missing.append(name)
-    return missing
+        prefix = text[max(0, match.start() - 40):match.start()]
+        if _RESTRICTION_CUE_RE.search(prefix):
+            return False
+        return True
+    return False
 
 
-async def _search_missing_plan_entities(
-    kg: RemoteKGTool,
-    names: Sequence[str],
+def validate_kg_constraints(
+    result: KGConstraintParseResult,
+    user_text: str,
+) -> None:
+    """用原文依据校验 LLM 解析结果；不负责判断标识是否存在于图谱。"""
+    if result.needs_clarification:
+        if not str(result.clarification_reason or "").strip():
+            raise KGConstraintError("检索约束需要澄清，但未提供澄清原因。")
+        raise KGConstraintError(result.clarification_reason)
+
+    seen: Dict[Tuple[str, str], str] = {}
+    for item in result.constraints:
+        if item.status != "resolved":
+            raise KGConstraintError(
+                f"检索约束“{item.value or item.value_span}”状态为 {item.status}，"
+                "请明确指定需要检索的对象。"
+            )
+        if not str(item.value or "").strip():
+            raise KGConstraintError("检索约束缺少 value，请明确指定对象。")
+        if not str(item.evidence_span or "").strip():
+            raise KGConstraintError(f"检索约束“{item.value}”缺少原文依据。")
+        if not is_grounded(item.evidence_span, user_text):
+            raise KGConstraintError(
+                f"检索约束“{item.value}”的原文依据未逐字出现在用户输入中。"
+            )
+        if _evidence_is_title_only(item, user_text):
+            raise KGConstraintError(
+                f"检索约束“{item.value}”只来自书名号内的标题，不能作为强制检索对象。"
+            )
+        if not str(item.value_span or "").strip():
+            raise KGConstraintError(f"检索约束“{item.value}”缺少 value_span。")
+        if not is_grounded(item.value_span, item.evidence_span):
+            raise KGConstraintError(
+                f"检索约束“{item.value}”的 value_span 不在 evidence_span 中。"
+            )
+        if normalize_span(item.value).casefold() != normalize_span(item.value_span).casefold():
+            raise KGConstraintError(
+                f"检索约束 value“{item.value}”与 value_span“{item.value_span}”不一致。"
+            )
+
+        key = (item.kind, _name_key(item.value))
+        previous = seen.get(key)
+        if previous and previous != item.effect:
+            # required + allow_only 是兼容的，allow_only 更严格；exclude 与任何正向效果冲突。
+            if {previous, item.effect} <= {"required", "allow_only"}:
+                seen[key] = "allow_only" if "allow_only" in (previous, item.effect) else "required"
+                continue
+            raise KGConstraintError(
+                f"对象“{item.value}”同时被要求包含和排除，请明确检索范围。"
+            )
+        seen[key] = item.effect
+
+    for topic in result.retrieval_topics:
+        if not str(topic.value or "").strip():
+            raise KGConstraintError("普通检索主题缺少 value。")
+        if not str(topic.evidence_span or "").strip():
+            raise KGConstraintError(f"普通检索主题“{topic.value}”缺少原文依据。")
+        if not is_grounded(topic.evidence_span, user_text):
+            raise KGConstraintError(
+                f"普通检索主题“{topic.value}”的原文依据未逐字出现在用户输入中。"
+            )
+
+
+
+
+def _summarize_constraints(items: Sequence[KGExplicitConstraint]) -> str:
+    required = [item.value for item in items if item.effect == "required"]
+    allow_only = [item.value for item in items if item.effect == "allow_only"]
+    exclude = [item.value for item in items if item.effect == "exclude"]
+    return (
+        f"必须包含={required or '无'}；"
+        f"只允许={allow_only or '无'}；排除={exclude or '无'}"
+    )
+
+
+_CONSTRAINT_TOKEN_RE = re.compile(
+    r"[0-9a-z]+(?:[-.][0-9a-z]+)*"
+    r"|[\u4e00-\u9fff]+(?:[-.][\u4e00-\u9fff0-9a-z]+)*"
+)
+
+
+def _constraint_tokens(text: Any) -> List[str]:
+    normalized = unicodedata.normalize("NFKC", str(text or "")).casefold()
+    return _CONSTRAINT_TOKEN_RE.findall(normalized)
+
+
+def _identifier_hit(identifier: str, text: Any) -> bool:
+    """完整 token 匹配：KG-DEMO-1 不会命中 KG-DEMO-1-OLD。"""
+    key = _name_key(identifier)
+    if not key:
+        return False
+    return key in set(_constraint_tokens(text))
+
+
+def _entity_registry(
+    entities: Dict[str, Dict[str, Any]],
+) -> Dict[str, set]:
+    registry: Dict[str, set] = {}
+    for entity_id, item in (entities or {}).items():
+        for name in _entity_names(item):
+            key = _name_key(name)
+            if key:
+                registry.setdefault(key, set()).add(str(entity_id))
+    return registry
+
+
+def _entity_names(item: Dict[str, Any]) -> List[str]:
+    names: List[str] = [str(item.get("name") or "")]
+    aliases = item.get("aliases")
+    if isinstance(aliases, str):
+        names.extend(_split_alias_text(aliases))
+    elif isinstance(aliases, (list, tuple)):
+        for alias in aliases:
+            names.extend(_split_alias_text(alias))
+    return [name for name in names if str(name).strip()]
+
+
+def _entity_names_by_id(
+    entities: Dict[str, Dict[str, Any]],
+) -> Dict[str, List[str]]:
+    return {
+        str(entity_id): _entity_names(item)
+        for entity_id, item in (entities or {}).items()
+    }
+
+
+def _document_identity_index(
+    documents: Dict[str, Dict[str, Any]],
+) -> Dict[str, set]:
+    index: Dict[str, set] = {}
+    for document_id, item in (documents or {}).items():
+        for field in ("id", "full_name", "title", "path"):
+            key = _name_key(item.get(field))
+            if key:
+                index.setdefault(key, set()).add(str(document_id))
+    return index
+
+
+def _constraint_identity(
+    item: KGExplicitConstraint,
+    entity_registry: Dict[str, set],
+    document_index: Dict[str, set],
+) -> Tuple[str, str]:
+    """把别名/规范名、文档名/document_id 归一到同一对象身份。"""
+    if item.kind == "entity":
+        entity_ids = entity_registry.get(_name_key(item.value), set())
+        if len(entity_ids) > 1:
+            raise KGConstraintError(
+                f"实体“{item.value}”匹配到多个不同实体，无法判断约束冲突。"
+            )
+        if entity_ids:
+            return ("entity", next(iter(entity_ids)))
+        return ("entity_name", _name_key(item.value))
+    if item.kind == "document":
+        document_ids = document_index.get(_name_key(item.value), set())
+        if len(document_ids) > 1:
+            raise KGConstraintError(
+                f"文档“{item.value}”匹配到多个不同文档，无法判断约束冲突。"
+            )
+        if document_ids:
+            return ("document", next(iter(document_ids)))
+        return ("document_name", _name_key(item.value))
+    return ("identifier", _name_key(item.value))
+
+
+def _check_runtime_conflicts(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+) -> None:
+    """检索到实体/文档后，按对象身份检查 exclude 与正向约束是否冲突。
+
+    不同对象允许同时 required/exclude 或 allow_only/exclude；
+    同一对象（含别名/规范名、文档名/document_id）才冲突。
+    """
+    if not constraints:
+        return
+    entity_registry = _entity_registry(entities)
+    document_index = _document_identity_index(documents)
+    grouped: Dict[Tuple[str, str], List[KGExplicitConstraint]] = {}
+    for item in constraints:
+        identity = _constraint_identity(item, entity_registry, document_index)
+        grouped.setdefault(identity, []).append(item)
+
+    for items in grouped.values():
+        has_exclude = any(item.effect == "exclude" for item in items)
+        has_positive = any(
+            item.effect in ("required", "allow_only") for item in items
+        )
+        if has_exclude and has_positive:
+            values = "、".join(item.value for item in items)
+            raise KGConstraintError(
+                f"同一对象同时被要求使用和排除（{values}），请明确检索范围。"
+            )
+
+
+def _span_contains_occurrence(
+    text: str, span: str, position: int, length: int
+) -> bool:
+    start = 0
+    while True:
+        index = text.find(span, start)
+        if index < 0:
+            return False
+        if index <= position and position + length <= index + len(span):
+            return True
+        start = index + 1
+
+
+def _is_cjk_char(char: str) -> bool:
+    return bool(char) and "\u4e00" <= char <= "\u9fff"
+
+
+def _entity_boundary_ok(text: str, position: int, length: int) -> bool:
+    """中文短语边界：避免“星桥”命中“星桥项目”、“设备”命中“云杉设备”。"""
+    before = text[position - 1] if position > 0 else ""
+    after = text[position + length:]
+    if before and _is_cjk_char(before) and before not in _ENTITY_PREV_OK:
+        return False
+    if after and _is_cjk_char(after[0]) and not any(
+        after.startswith(item) for item in _ENTITY_NEXT_TAILS
+    ):
+        return False
+    return True
+
+
+def _entity_text_hit(
+    value: str,
+    text: Any,
+    registry: Dict[str, set],
+    names_by_id: Optional[Dict[str, List[str]]] = None,
+) -> bool:
+    """中文实体精确匹配：必须检查当前 text，不能因 registry 命中就直接算命中。
+
+    如果 value 是某个实体的名称/别名，则把该实体的规范名和全部别名都展开为
+    needles，避免“排除别名但文档写规范名”时漏删。
+    """
+    key = _name_key(value)
+    if not key:
+        return False
+    entity_ids = registry.get(key)
+    if entity_ids and len(entity_ids) > 1:
+        raise KGConstraintError(
+            f"实体“{value}”匹配到多个不同实体，无法确定检索范围。"
+        )
+
+    needles: List[str] = [key]
+    if entity_ids and names_by_id:
+        for entity_id in entity_ids:
+            for name in names_by_id.get(entity_id, []):
+                name_key = _name_key(name)
+                if name_key and name_key not in needles:
+                    needles.append(name_key)
+
+    normalized = _name_key(text)
+    for needle in needles:
+        longer_names = [
+            name for name in registry if len(name) > len(needle) and needle in name
+        ]
+        start = 0
+        while True:
+            position = normalized.find(needle, start)
+            if position < 0:
+                break
+            if not any(
+                _span_contains_occurrence(normalized, name, position, len(needle))
+                for name in longer_names
+            ) and _entity_boundary_ok(normalized, position, len(needle)):
+                return True
+            start = position + 1
+    return False
+
+
+def _constraint_corpus(
     entities: Dict[str, Dict[str, Any]],
     chunks: Dict[str, Dict[str, Any]],
     documents: Dict[str, Dict[str, Any]],
 ) -> List[str]:
-    """对仍未命中的标识做一次精确关键词检索，命中后并入本次结果。
+    return _plan_corpus(entities or {}, chunks or {}, documents or {}, split_aliases=True)
 
-    召回通道有条数上限，标识可能没进入前几页；直接在抛错前补一次精确检索，
-    既能避免误拒，也让“确实不存在”的判定有实际检索依据。
+
+def _document_hit(
+    value: str,
+    documents: Dict[str, Dict[str, Any]],
+    corpus: Sequence[str],
+    registry: Dict[str, set],
+    names_by_id: Optional[Dict[str, List[str]]] = None,
+) -> bool:
+    key = _name_key(value)
+    if not key:
+        return False
+    for item in (documents or {}).values():
+        for field in ("full_name", "title", "path"):
+            text = _name_key(item.get(field))
+            if text and (key == text or key in text):
+                return True
+    if any(_identifier_hit(value, text) for text in corpus):
+        return True
+    return any(
+        _entity_text_hit(value, text, registry, names_by_id) for text in corpus
+    )
+
+
+def _constraint_hit(
+    constraint: KGExplicitConstraint,
+    entities: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+    corpus: Sequence[str],
+) -> bool:
+    if constraint.kind == "identifier":
+        return any(_identifier_hit(constraint.value, text) for text in corpus)
+    registry = _entity_registry(entities)
+    names_by_id = _entity_names_by_id(entities)
+    if constraint.kind == "document":
+        return _document_hit(
+            constraint.value, documents, corpus, registry, names_by_id
+        )
+    return any(
+        _entity_text_hit(constraint.value, text, registry, names_by_id)
+        for text in corpus
+    )
+
+
+def _missing_explicit_constraints(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+) -> List[KGExplicitConstraint]:
+    positives = [
+        item for item in constraints if item.effect in ("required", "allow_only")
+    ]
+    if not positives:
+        return []
+    corpus = _constraint_corpus(entities, chunks, documents)
+    return [
+        item
+        for item in positives
+        if not _constraint_hit(item, entities, documents, corpus)
+    ]
+
+
+def _missing_allow_only_sources(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+    relations: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> List[KGExplicitConstraint]:
+    """allow_only 必须能在允许的文档/分块证据里定位，实体描述不能替代来源授权。"""
+    allows = [item for item in constraints if item.effect == "allow_only"]
+    if not allows:
+        return []
+    corpus = _plan_corpus({}, chunks, documents, split_aliases=True)
+    missing: List[KGExplicitConstraint] = []
+    for item in allows:
+        if _constraint_hit(item, entities, documents, corpus):
+            continue
+        if _relation_chunks_for_constraint(item, entities, chunks, relations):
+            continue
+        missing.append(item)
+    return missing
+
+
+def _missing_required_in_allowed_evidence(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+) -> List[KGExplicitConstraint]:
+    """存在 allow_only 时，required 必须在允许的文档/分块证据内得到满足。
+
+    不能仅凭实体描述或未授权文档里的字符串命中就认为 required 已满足。
     """
-    candidates = list(names)
-    unresolved: List[str] = []
-    for name in candidates[:3]:
+    required = [item for item in constraints if item.effect == "required"]
+    if not required or not any(
+        item.effect == "allow_only" for item in constraints
+    ):
+        return []
+    corpus = _plan_corpus({}, chunks, documents, split_aliases=True)
+    return [
+        item
+        for item in required
+        if not _constraint_hit(item, entities, documents, corpus)
+    ]
+
+
+def _missing_effective_constraints(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+    relations: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> List[KGExplicitConstraint]:
+    missing = _missing_explicit_constraints(constraints, entities, chunks, documents)
+    seen = {(item.kind, _name_key(item.value)) for item in missing}
+    extra = _missing_allow_only_sources(
+        constraints, entities, chunks, documents, relations
+    )
+    extra += _missing_required_in_allowed_evidence(
+        constraints, entities, chunks, documents
+    )
+    for item in extra:
+        key = (item.kind, _name_key(item.value))
+        if key not in seen:
+            missing.append(item)
+            seen.add(key)
+    return missing
+
+
+async def _probe_missing_constraints(
+    kg: RemoteKGTool,
+    missing: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+) -> List[KGExplicitConstraint]:
+    """对未命中的显式约束逐个做精确关键词补充检索。
+
+    网络/服务异常向上抛出，不能把“查询失败”写成“标识不存在”。
+    """
+    unresolved: List[KGExplicitConstraint] = []
+    for constraint in missing:
         try:
             payload = await kg.keyword_search(
-                name, kinds=None, limit=KEYWORD_CHANNEL_LIMIT
+                constraint.value, kinds=None, limit=50
             )
-        except Exception as exc:  # 兜底检索失败不应覆盖原始判定
-            print(f"【知识图谱检索】标识兜底检索失败：{name}（{exc}）")
-            unresolved.append(name)
+        except RemoteKGNotFoundError:
+            # “查无此标识”是正常负结果；超时/连接/鉴权等异常继续向上抛。
+            unresolved.append(constraint)
             continue
         _collect_keyword_results(payload or {}, entities, chunks, documents)
-        corpus = _plan_corpus(entities, chunks, documents)
-        if any(_plan_entity_hit(_name_key(name), corpus_key) for corpus_key in corpus):
-            print(f"【知识图谱检索】标识兜底检索命中：{name}")
+        corpus = _constraint_corpus(entities, chunks, documents)
+        if _constraint_hit(constraint, entities, documents, corpus):
+            print(f"【知识图谱检索】显式约束补查命中：{constraint.value}")
         else:
-            unresolved.append(name)
-    unresolved.extend(candidates[3:])
+            unresolved.append(constraint)
     return unresolved
+
+
+def _constraint_entity_hit(
+    constraint: KGExplicitConstraint,
+    item: Dict[str, Any],
+    registry: Dict[str, set],
+) -> bool:
+    names: List[str] = [str(item.get("name") or "")]
+    aliases = item.get("aliases")
+    if isinstance(aliases, str):
+        names.extend(_split_alias_text(aliases))
+    elif isinstance(aliases, (list, tuple)):
+        for alias in aliases:
+            names.extend(_split_alias_text(alias))
+    if constraint.kind == "document":
+        return False
+    if constraint.kind == "identifier":
+        names.append(str(item.get("description") or ""))
+        return any(_identifier_hit(constraint.value, name) for name in names)
+    key = _name_key(constraint.value)
+    if not key:
+        return False
+    if len(registry.get(key, set())) > 1:
+        raise KGConstraintError(
+            f"实体“{constraint.value}”匹配到多个不同实体，无法确定排除范围。"
+        )
+    return any(_name_key(name) == key for name in names)
+
+
+def _constraint_text_hit(
+    constraint: KGExplicitConstraint,
+    text: Any,
+    registry: Dict[str, set],
+    names_by_id: Optional[Dict[str, List[str]]] = None,
+) -> bool:
+    if constraint.kind == "document":
+        key = _name_key(constraint.value)
+        return bool(key) and key in _name_key(text)
+    if constraint.kind == "identifier":
+        return _identifier_hit(constraint.value, text)
+    return _entity_text_hit(constraint.value, text, registry, names_by_id)
+
+
+def _apply_exclusions(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+    relations: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> Dict[str, int]:
+    """按 exclude 约束移除命中的实体/分块/文档/关系；不影响缺失判定。"""
+    negatives = [item for item in constraints if item.effect == "exclude"]
+    if not negatives:
+        return {}
+    registry = _entity_registry(entities)
+    names_by_id = _entity_names_by_id(entities)
+    removed = {"entities": 0, "chunks": 0, "documents": 0, "relations": 0}
+    removed_entity_ids: set = set()
+
+    for entity_id, item in list(entities.items()):
+        if any(
+            _constraint_entity_hit(constraint, item, registry)
+            for constraint in negatives
+        ):
+            removed_entity_ids.add(str(entity_id))
+            del entities[entity_id]
+            removed["entities"] += 1
+
+    removed_document_ids: set = set()
+    for document_id, item in list(documents.items()):
+        text = " ".join(
+            str(item.get(key) or "") for key in ("full_name", "title", "path")
+        )
+        if any(
+            _constraint_text_hit(constraint, text, registry, names_by_id)
+            for constraint in negatives
+        ):
+            removed_document_ids.add(str(document_id))
+            del documents[document_id]
+            removed["documents"] += 1
+
+    for chunk_id, item in list(chunks.items()):
+        if str(item.get("document_id") or "") in removed_document_ids:
+            del chunks[chunk_id]
+            removed["chunks"] += 1
+            continue
+        text = " ".join(
+            str(item.get(key) or "")
+            for key in ("title", "document_title", "snippet", "text")
+        )
+        if any(
+            _constraint_text_hit(constraint, text, registry, names_by_id)
+            for constraint in negatives
+        ):
+            del chunks[chunk_id]
+            removed["chunks"] += 1
+
+    if relations is not None and removed_entity_ids:
+        for relation_key, relation in list(relations.items()):
+            source = str(relation.get("source") or "")
+            target = str(relation.get("target") or "")
+            if source in removed_entity_ids or target in removed_entity_ids:
+                del relations[relation_key]
+                removed["relations"] += 1
+
+    return removed if any(removed.values()) else {}
+
+
+def _relation_chunks_for_constraint(
+    item: KGExplicitConstraint,
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    relations: Optional[Dict[str, Dict[str, Any]]],
+) -> set:
+    """按 MENTIONS/REFERENCES 关系定位单个 allow_only 实体对应的分块。
+
+    注意：MENTIONS 与 REFERENCES 的语义、端点类型和方向可能不同。
+    当前只把它们当作候选关联；阶段 5 必须确认 KG 协议后才能作为来源授权依据。
+    """
+    if item.kind != "entity" or not relations:
+        return set()
+    registry = _entity_registry(entities)
+    entity_ids = registry.get(_name_key(item.value), set())
+    if len(entity_ids) > 1:
+        raise KGConstraintError(
+            f"实体“{item.value}”匹配到多个不同实体，无法确定 allow_only 来源。"
+        )
+    allowed: set = set()
+    for relation in relations.values():
+        relation_type = str(relation.get("type") or "").upper()
+        if not any(
+            marker in relation_type
+            for marker in ("MENTION", "REFERENCE", "提及", "引用")
+        ):
+            continue
+        source = str(relation.get("source") or "")
+        target = str(relation.get("target") or "")
+        if target in entity_ids and source in chunks:
+            allowed.add(source)
+        elif source in entity_ids and target in chunks:
+            allowed.add(target)
+    return allowed
+
+
+def _relation_allowed_chunks(
+    allows: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    relations: Optional[Dict[str, Dict[str, Any]]],
+) -> set:
+    allowed: set = set()
+    for item in allows:
+        allowed |= _relation_chunks_for_constraint(item, entities, chunks, relations)
+    return allowed
+
+
+def _apply_allow_only(
+    constraints: Sequence[KGExplicitConstraint],
+    entities: Dict[str, Dict[str, Any]],
+    chunks: Dict[str, Dict[str, Any]],
+    documents: Dict[str, Dict[str, Any]],
+    relations: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> Dict[str, int]:
+    """把证据收窄到 allow_only 白名单：只保留命中的文档及其分块。
+
+    实体名/别名命中与分块正文命中只能证明“内容相关”，不自动等于“来源归属”。
+    当前作为无可靠关系时的回退；严格来源授权仍需 document_id 或可靠关系，
+    阶段 5 需用真实 KG 数据确认边界。
+    """
+    allows = [item for item in constraints if item.effect == "allow_only"]
+    if not allows:
+        return {}
+    registry = _entity_registry(entities)
+    names_by_id = _entity_names_by_id(entities)
+
+    matched_documents: set = set()
+    for document_id, item in (documents or {}).items():
+        text = " ".join(
+            str(item.get(key) or "") for key in ("full_name", "title", "path")
+        )
+        if any(
+            _constraint_text_hit(constraint, text, registry, names_by_id)
+            for constraint in allows
+        ):
+            matched_documents.add(str(document_id))
+
+    matched_chunks: set = set()
+    for chunk_id, item in (chunks or {}).items():
+        text = " ".join(
+            str(item.get(key) or "")
+            for key in ("title", "document_title", "snippet", "text")
+        )
+        if any(
+            _constraint_text_hit(constraint, text, registry, names_by_id)
+            for constraint in allows
+        ):
+            matched_chunks.add(str(chunk_id))
+
+    matched_chunks |= _relation_allowed_chunks(
+        allows, entities, chunks, relations
+    )
+
+    keep_documents = set(matched_documents)
+    for chunk_id in matched_chunks:
+        document_id = str((chunks.get(chunk_id) or {}).get("document_id") or "")
+        if document_id:
+            keep_documents.add(document_id)
+
+    keep_chunks = set(matched_chunks)
+    for chunk_id, item in (chunks or {}).items():
+        if str(item.get("document_id") or "") in keep_documents:
+            keep_chunks.add(str(chunk_id))
+
+    removed = {"chunks": 0, "documents": 0}
+    for document_id in list((documents or {}).keys()):
+        if str(document_id) not in keep_documents:
+            del documents[document_id]
+            removed["documents"] += 1
+    for chunk_id in list((chunks or {}).keys()):
+        if str(chunk_id) not in keep_chunks:
+            del chunks[chunk_id]
+            removed["chunks"] += 1
+    return removed if any(removed.values()) else {}
 
 
 def _collect_subgraph(
@@ -886,17 +1697,36 @@ async def _run_kg_search(
     """
     lines: List[str] = []
     try:
-        # 1. 调用前自检：三项全绿才继续（probe_llm=False 不消耗模型调用）
+        # 企业权限（ACL/部门/密级/租户）必须由 KG 服务端在检索时过滤；
+        # 本层只执行用户显式约束，假设返回结果已通过服务端授权。
+        # 1. 先检查服务状态，服务不可用时不消耗约束解析的模型调用。
         status = await kg.get_status(probe_llm=False)
         if not status.get("ok"):
             raise KGRetrievalError(f"知识图谱服务未就绪，{_components_error(status)}")
         graph = (status.get("components") or {}).get("graph") or {}
         graph_empty = bool(graph.get("empty"))
 
-        # 2. 图谱概况 → 交给大模型产出检索计划
+        # 2. LLM 只负责理解用户要求；plan.entities 仅用于召回，不能升级为用户约束。
+        constraint_result = parse_kg_constraints(llm, user_text)
+        validate_kg_constraints(constraint_result, user_text)
+        constraints = constraint_result.constraints
+        if constraints or constraint_result.retrieval_topics:
+            print(f"【知识图谱检索】显式检索约束：{_summarize_constraints(constraints)}")
+            if constraint_result.retrieval_topics:
+                print(
+                    "【知识图谱检索】普通检索主题："
+                    + "、".join(topic.value for topic in constraint_result.retrieval_topics)
+                )
+
+        # 3. 图谱概况 → 交给大模型产出检索计划
         schema = await kg.get_schema()
         plan = plan_search(
-            llm, target=target, conversation=conversation, schema=schema, user_intent=user_intent
+            llm,
+            target=target,
+            conversation=conversation,
+            schema=schema,
+            user_intent=user_intent,
+            retrieval_topics=[topic.value for topic in constraint_result.retrieval_topics],
         )
 
         entities: Dict[str, Dict[str, Any]] = {}
@@ -978,18 +1808,55 @@ async def _run_kg_search(
                     continue
                 _collect_subgraph(subgraph, entities, chunks, documents, relations, name_map)
 
-        # 5.5 计划中要求精确定位的标识如果完全没命中，不能拿其他实体/旧资料冒充结果
-        missing_entities = _missing_plan_entities(plan, entities, chunks, documents)
-        if missing_entities:
-            # 召回有条数上限：抛错前用标识本身补一次精确检索，避免误拒正常资料
-            missing_entities = await _search_missing_plan_entities(
-                kg, missing_entities, entities, chunks, documents
+        # 5.5 只校验用户原始需求中的显式约束；plan.entities 不参与强制存在性判定。
+        if constraints:
+            _check_runtime_conflicts(constraints, entities, documents)
+            removed = _apply_exclusions(
+                constraints, entities, chunks, documents, relations
             )
-        if missing_entities:
-            raise KGRetrievalError(
-                "知识图谱中未找到指定标识：" + "、".join(missing_entities)
-                + "；为避免用其他资料冒充结果，本次未生成文档"
+            if removed:
+                print(f"【知识图谱检索】按排除约束移除：{removed}")
+            narrowed = _apply_allow_only(
+                constraints, entities, chunks, documents, relations
             )
+            if narrowed:
+                print(f"【知识图谱检索】按 allow_only 收窄证据：{narrowed}")
+
+            missing = _missing_effective_constraints(
+                constraints, entities, chunks, documents, relations
+            )
+            if missing:
+                print(
+                    "【知识图谱检索】显式约束未命中，执行精确补查："
+                    + "、".join(item.value for item in missing)
+                )
+                missing = await _probe_missing_constraints(
+                    kg, missing, entities, chunks, documents
+                )
+
+                # 补查可能重新带回被排除的对象，再过滤一次。
+                removed = _apply_exclusions(
+                    constraints, entities, chunks, documents, relations
+                )
+                if removed:
+                    print(f"【知识图谱检索】补查后再次按排除约束移除：{removed}")
+                narrowed = _apply_allow_only(
+                constraints, entities, chunks, documents, relations
+            )
+                if narrowed:
+                    print(f"【知识图谱检索】补查后再次按 allow_only 收窄证据：{narrowed}")
+                # 补查可能新解析出实体/文档，必须重新检查对象身份冲突。
+                _check_runtime_conflicts(constraints, entities, documents)
+                missing = _missing_effective_constraints(
+                    constraints, entities, chunks, documents, relations
+                )
+
+            if missing:
+                raise KGRetrievalError(
+                    "知识图谱中未找到指定标识："
+                    + "、".join(item.value for item in missing)
+                    + "；为避免用其他资料冒充结果，本次未生成文档"
+                )
 
         # 6. 两个以上实体时查最短关系链
         entity_ids = [str(item.get("id")) for item in entities.values() if item.get("id")]
