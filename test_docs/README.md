@@ -7,14 +7,14 @@
 | 本页README | 看入口、格式和提交边界 |
 | [缺陷总览与多分支看板 (Excel)](document_agent_缺陷总览与明细_20261217.xlsx) | 面向项目组与主管的 5 表纯测试多维看板（总览、缺陷明细、多分支运行流水、标准题库清单、编号与维护说明） |
 | [自动评测框架 (evals)](../evals/README.md) | 18 例 M1 结构化题库、独立规则评分器与一键导出脚本 |
-| [测试计划](test_plan_v1.0.28.md) | **第一期 → 第二期递进收敛测试计划**、原 36 条总需求设计地图与待确认口径 |
+| [测试计划](test_plan_v1.0.28.md) | **五层质量标准测试递进计划**、原 36 条总需求设计地图与待确认口径 |
 | [缺陷登记表](defect_register_v1.0.28.md) | DEF-001～DEF-016 的文字完整留档，不设条数上限 |
 | [本轮报告与真实Word](results/latest_run/README.md) | 历史失败和当前候选对照 |
 | [samples](samples/README.md) | 12项虚构输入、中文任务、步骤与运行前预期 |
 | [results](results/README.md) | 实际测试及两项历史探索 |
 | start本机菜单 | 日常本机启动，团队资料不含该菜单 |
 
-**最近一轮提测（2026-12-13 94254e1 收官复验 — 放行合入 `develop`）。** 针对开发修复 DEF-014 后提测的 `feature/skills-system@94254e1`（相对 `77361fe` 仅改动 `kg_retrieve_node.py`），统一按与产品默认一致的 **`@DS-T0`（DeepSeek-V4.1-Flash 温度 0）** 主基线完成全部 4 项图谱联调定向复验（4/4 通过，中间先实测拦截 `40d77fa` 两处边界问题并推动在 `94254e1` 补齐）。最后一个客户端遗留项 **DEF-014 正式关闭**，第一期 **15 条客户端缺陷实现 15/15（100%）清零**，三版本配对 13 例自动规则硬性通过率升至 **92.3%（12/13）**、门禁/落盘合规率 **100%（13/13）**、0 回归退化；**DEF-007** 属独立后端 `graph_rag` 单列跟踪，不阻塞客户端合入。 [94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [三版本自动对比报告 (HTML)](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)
+**最近一轮提测（2026-12-13 94254e1 收官复验 — 放行合入 `develop`）。** 针对开发修复 DEF-014 后提测的 `feature/skills-system@94254e1`（相对 `77361fe` 仅改动 `kg_retrieve_node.py`），统一按与产品默认一致的 **`@DS-T0`（DeepSeek-V4.1-Flash 温度 0）** 主基线完成全部 4 项图谱联调定向复验（4/4 通过，中间先实测拦截 `40d77fa` 两处边界问题并推动在 `94254e1` 补齐）。最后一个客户端遗留项 **DEF-014 正式关闭**，当前已登记的 **15 条客户端缺陷实现 15/15（100%）清零**，三版本配对 13 例自动规则硬性通过率升至 **92.3%（12/13）**、门禁/落盘合规率 **100%（13/13）**、0 回归退化；**DEF-007** 属独立后端 `graph_rag` 单列跟踪，不阻塞客户端合入。 [94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [三版本自动对比报告 (HTML)](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)
 
 历史批次：[77361fe 收敛复验](results/latest_run/77361fe_verification/README.md)（关闭 14/15 客户端缺陷） · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [aa8d192 写作对照](results/latest_run/README.md#2026-11-16-skill-候选合入前测试)。
 

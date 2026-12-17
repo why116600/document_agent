@@ -157,8 +157,8 @@ def test_multidimensional_excel_workbook_structure():
     assert str(ws_dash["E10"].value).startswith("=COUNTIF(分支运行流水表!")
     assert str(ws_dash["I11"].value).startswith("=COUNTIFS(分支运行流水表!")
     dash_texts = [str(ws_dash.cell(r, 1).value or "") for r in range(1, ws_dash.max_row + 1)]
-    assert any("测试阶段递进收敛计划" in t for t in dash_texts)
-    assert any("第二期-C（必测）" in t for t in dash_texts)
+    assert any("按五层质量标准推进" in t for t in dash_texts)
+    assert any("5. 跟进新功能与扩展" in t for t in dash_texts)
 
     ws_def = wb["缺陷明细表"]
     headers = [ws_def.cell(1, c).value for c in range(1, 19)]

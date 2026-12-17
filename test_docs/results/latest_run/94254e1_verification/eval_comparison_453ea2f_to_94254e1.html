@@ -30,17 +30,17 @@
   code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 </style></head><body><div class="wrap">
   <div class="hero">
-    <h1>document_agent 第一期收官：三版本自动规则评测对比报告</h1>
+    <h1>document_agent 核心验证收口：三版本自动规则评测对比报告</h1>
     <p>B01（<code>453ea2f</code>, 11-21） → B02（<code>77361fe</code>, 12-07） → B03（<code>94254e1</code>, 12-13，仅改 <code>kg_retrieve_node.py</code>）｜评分器 <code>rule-eval-v0.2</code></p>
     <div class="chips">
       <span class="chip">模型：WorkBuddy DeepSeek-V4.1-Flash (T=0)</span>
       <span class="chip">M1 冻结题库：v0.1 (18例: 15核心+10冒烟)</span>
       <span class="chip">放行结论：GO（客户端 15/15 缺陷全部清零）</span>
-      <span class="chip">生成：2026-12-14 00:02</span>
+      <span class="chip">生成：2026-12-17 13:14</span>
     </div>
   </div>
   <div class="callout">
-    <strong>第一期收官结论（建议合入 develop）：</strong>在统一 <code>@DS-T0</code> 基线下，最后一个客户端遗留缺陷 <code>DEF-014</code> 已于 <code>94254e1</code> 复验通过并正式关闭（客户端 <strong>15/15 = 100% 清零</strong>；独立后端 <code>DEF-007</code> 单列不阻塞）。配对 13 例硬性任务成功率实现三连跳：<strong>9/13（69.2%） → 11/13（84.6%） → 12/13（92.3%，+23.1pp）</strong>，落盘/门禁合规率 <strong>100%（13/13）</strong>，0 回归退化。
+    <strong>当前收口结论（建议合入 develop）：</strong>在统一 <code>@DS-T0</code> 基线下，最后一个客户端遗留缺陷 <code>DEF-014</code> 已于 <code>94254e1</code> 复验通过并正式关闭（客户端 <strong>15/15 = 100% 清零</strong>；独立后端 <code>DEF-007</code> 单列不阻塞）。配对 13 例硬性任务成功率实现三连跳：<strong>9/13（69.2%） → 11/13（84.6%） → 12/13（92.3%，+23.1pp）</strong>，落盘/门禁合规率 <strong>100%（13/13）</strong>，0 回归退化。
   </div>
   <div class="grid-4">
     <div class="kpi good"><div class="lbl">配对硬性任务成功率</div><div class="val">92.3% <span style="font-size:15px;">(+23.1pp)</span></div><div class="sub">B01 9/13 → B02 11/13 → B03 12/13（落盘/门禁 13/13）</div></div>
