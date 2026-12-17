@@ -137,8 +137,10 @@ def test_offline_rescore_paired_improvement():
 
 
 def test_multidimensional_excel_workbook_structure():
-    xlsx_path = ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx"
-    assert xlsx_path.is_file()
+    matches = sorted((ROOT / "test_docs").glob("document_agent_缺陷总览与明细_" + "[0-9]" * 8 + ".xlsx"))
+    assert len(matches) == 1, f"Expected 1 dated Excel in test_docs/, found: {matches}"
+    assert not (ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx").exists()
+    xlsx_path = matches[0]
     wb = openpyxl.load_workbook(str(xlsx_path), data_only=False)
     assert wb.sheetnames == ["总览看板", "缺陷明细表", "分支运行流水表", "标准题库清单", "编号与字段说明"]
 
@@ -154,6 +156,9 @@ def test_multidimensional_excel_workbook_structure():
     # Multi-branch batch summary live formulas over 分支运行流水表
     assert str(ws_dash["E10"].value).startswith("=COUNTIF(分支运行流水表!")
     assert str(ws_dash["I11"].value).startswith("=COUNTIFS(分支运行流水表!")
+    dash_texts = [str(ws_dash.cell(r, 1).value or "") for r in range(1, ws_dash.max_row + 1)]
+    assert any("测试阶段递进收敛计划" in t for t in dash_texts)
+    assert any("第二期-C（必测）" in t for t in dash_texts)
 
     ws_def = wb["缺陷明细表"]
     headers = [ws_def.cell(1, c).value for c in range(1, 19)]

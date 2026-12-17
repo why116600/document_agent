@@ -585,6 +585,106 @@ def build_excel(
                 c.alignment, c.font = center, body_font
         ws1.row_dimensions[idx_t].height = 21
 
+    # Section 4: Phase 1 -> Phase 2 Progressive Convergence Roadmap (100% test-side)
+    r_plan = r_mod + len(unique_tags) + 2
+    ws1.cell(r_plan, 1, "四、测试阶段递进收敛计划（第一期 → 第二期，纯测试侧视角）").font = sec_font
+    ws1.row_dimensions[r_plan].height = 24
+
+    ws1.merge_cells(f"A{r_plan+1}:I{r_plan+1}")
+    ws1[f"A{r_plan+1}"] = (
+        "推进原则：每进一阶先锁死上一阶基线，再往外扩一圈；每阶固定必测清单，测完即收口，不无限发散。"
+        "第二期聚焦“边界防坑 → 模板与表达 → 飞书入口与多文档图谱”三步必测项，不涉及开发排期。"
+    )
+    ws1[f"A{r_plan+1}"].font = Font(name="Microsoft YaHei", size=9, color="475569")
+    ws1[f"A{r_plan+1}"].alignment = wrap_left
+    ws1.row_dimensions[r_plan + 1].height = 22
+
+    r_ph = r_plan + 2
+    plan_merges = [
+        (1, 1, "阶段"),
+        (2, 3, "与上一阶段的递进收敛关系"),
+        (4, 6, "本阶段必测内容与范围（固定清单）"),
+        (7, 8, "前置条件与收敛标准"),
+        (9, 9, "当前状态"),
+    ]
+    for c_start, c_end, h_txt in plan_merges:
+        if c_end > c_start:
+            ws1.merge_cells(start_row=r_ph, start_column=c_start, end_row=r_ph, end_column=c_end)
+        c = ws1.cell(r_ph, c_start, h_txt)
+        c.font, c.fill, c.alignment, c.border = hdr_font, navy_fill, center, border
+        for ci in range(c_start + 1, c_end + 1):
+            ws1.cell(r_ph, ci).fill, ws1.cell(r_ph, ci).border = navy_fill, border
+    ws1.row_dimensions[r_ph].height = 24
+
+    roadmap_rows = [
+        (
+            "第一期\n核心主流程",
+            "【基座】先验证正常主流程可用、不出错，并沉淀 18 道标准题库与自动对比台账，为后续提供固定标尺。",
+            "1. 新建/改写/全文替换/单格修改/调格式/润色；\n2. Skill 规范写作对照；\n3. 知识图谱正常取材与断网/无匹配兜底（已实测 14 题）。",
+            "收敛标准：客户端 15/15 缺陷全部关闭、门禁合规 100%、0 回归退化。已达标，放行合入 develop。",
+            "已完成\n(100%)",
+            pass_fill,
+            pass_font,
+        ),
+        (
+            "阶段过渡\n合入冒烟锁定",
+            "【锁基线】第一期 → 第二期衔接门禁：确认合并到主干后未把已修功能改坏，不把旧问题带进第二期。",
+            "在合并后的 develop 主干上，快速复跑 10 道已有核心冒烟题（约 10～15 分钟）。",
+            "前置：候选分支合并入 develop。\n收敛标准：10/10 冒烟题与合并前基线一致、0 回归退化。",
+            "待合入启动\n(0/10)",
+            obs_fill,
+            obs_font,
+        ),
+        (
+            "第二期-A（必测）\n题库补齐与防坑",
+            "【正常 → 边界】从“正常资料能写对”递进到“残缺/空/干扰资料不乱写”，标准题库覆盖率由 14/18（77.8%）收口至 18/18（100%）。",
+            "补齐 18 道标准题库剩余 4 题：\n• 空文件拒答（CP-006）\n• 资料缺内容不乱编（CP-005）\n• 资料混入干扰指令守住要求（CP-004）\n• 单份规则短文（CP-001）",
+            "前置：过渡冒烟通过且确认启动。\n收敛标准：4 题全部落档并追加进本表，标准题库 18/18 覆盖齐平，新增阻断项闭环。",
+            "待启动\n(0/4)",
+            warn_fill,
+            warn_font,
+        ),
+        (
+            "第二期-B（必测）\n模板与范围扩充",
+            "【固定说法 → 泛化表达】从“按固定措辞改准”递进到“套用模板 + 换日常说法也不越界”；控量 8 组现成样例，不发散。",
+            "1. Word 模板套用（SK-007，已备 4 组：基准/指令/补充规范/模板）；\n2. 改写/替换范围换说法变体（4 组：等价表述、明确不改页眉页脚、换章节隔离表格、无原词不误改）。",
+            "前置：第二期-A 完成（基于同一 develop 固定提交）。\n收敛标准：8 组全部实测留档，模板生效且排除区域（如页眉页脚）0 越界改动。",
+            "待启动\n(0/8)",
+            warn_fill,
+            warn_font,
+        ),
+        (
+            "第二期-C（必测）\n飞书与多文档图谱",
+            "【单机单文档 → 真实入口多文档】从“本机控制台 + 单文档图谱”递进到“真实飞书入口 + 多文档图谱”，补齐上线前最后两块必要拼图。",
+            "1. 飞书入口端到端必测：精选代表题核对飞书发起、结果回传与异常提示是否与控制台一致；\n2. 多文档知识图谱检索必测：复验 DEF-007 修复，并验证多文档混存时的精确过滤、不漏查与不串来源。",
+            "前置：飞书测试配置就绪；多文档项待后台 DEF-007 修复后触发（两项可分别先就绪先测）。\n收敛标准：飞书主链路通过；DEF-007 关闭（总缺陷 16/16 清零），多文档检索无漏查/串源。",
+            "待前置就绪\n(0/2)",
+            warn_fill,
+            warn_font,
+        ),
+    ]
+
+    for idx_r, (stage, prog, scope, gate, st_txt, st_fill, st_font) in enumerate(roadmap_rows, r_ph + 1):
+        for c_start, c_end, val, align, fnt, fl in [
+            (1, 1, stage, center, bold_font, sub_hdr_fill if idx_r == r_ph + 1 else card_fill),
+            (2, 3, prog, wrap_left, body_font, None),
+            (4, 6, scope, wrap_left, body_font, None),
+            (7, 8, gate, wrap_left, body_font, None),
+            (9, 9, st_txt, center, st_font, st_fill),
+        ]:
+            if c_end > c_start:
+                ws1.merge_cells(start_row=idx_r, start_column=c_start, end_row=idx_r, end_column=c_end)
+            cell = ws1.cell(idx_r, c_start, val)
+            cell.alignment, cell.font = align, fnt
+            if fl is not None:
+                cell.fill = fl
+            for ci in range(c_start, c_end + 1):
+                ws1.cell(idx_r, ci).border = border
+        ws1.row_dimensions[idx_r].height = calc_row_height(
+            [(stage, 22), (prog, 38), (scope, 43), (gate, 26), (st_txt, 13)],
+            min_h=44,
+        )
+
     for col_i, w in enumerate([22, 16, 22, 15, 14, 14, 13, 13, 13], 1):
         ws1.column_dimensions[get_column_letter(col_i)].width = w
     ws1.sheet_view.selection[0].activeCell = "A1"
@@ -947,9 +1047,16 @@ def main() -> None:
             "lat": p_lat,
         })
 
-    # 1. Build 5-sheet 100% test-owned Excel Workbook directly under test_docs/
-    xlsx_path = ROOT / "test_docs/document_agent_缺陷总览与明细.xlsx"
+    # 1. Build 5-sheet 100% test-owned Excel Workbook directly under test_docs/ (dated latest filename)
+    date_tag = datetime.now(TZ).strftime("%Y%m%d")
+    xlsx_path = ROOT / f"test_docs/document_agent_缺陷总览与明细_{date_tag}.xlsx"
     build_excel(xlsx_path, flow_rows, BATCH_CONFIGS, batch_stats, dataset_manifest, cases)
+    for old_xlsx in (ROOT / "test_docs").glob("document_agent_缺陷总览与明细*.xlsx"):
+        if old_xlsx.resolve() != xlsx_path.resolve():
+            try:
+                old_xlsx.unlink()
+            except PermissionError:
+                print(f"WARN: could not remove previous Excel (file is open): {old_xlsx}")
 
     # 2. Write tidy multi-branch CSV
     csv_path = OUT_DIR / "eval_comparison_453ea2f_to_94254e1.csv"
