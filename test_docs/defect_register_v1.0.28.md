@@ -1,5 +1,7 @@
 # document_agent 缺陷登记表 v1.0.28
 
+2026-12-17 在 `feature/skills-system@94254e1`（`@DS-T0`）上开展新场景扩测与接口安全探针：共执行 **19 个独立新场景（含 `V-DEF001-1` 单跑复测共 20 场真机运行）** 及 **31 项 Web / `/admin` / 飞书离线接口探针**，并同步核对远端 `graph_rag@90be41c`（12-16）。结果：**`B04` 补齐 `CP-001/004/005/006` 4/4 通过，18 道标准题库新基线覆盖率达 18/18（100%）**；19 个新场景通过 **17/19**（含 `SK-007` 4 组模板真机生成、`SK-006` 无禁令防泄露、`DEF-001/002` 4 组换说法变体、局部增删段、图片/超链接/合并格保真、4 步复合修改）；**原 15 条客户端缺陷全部保持关闭，0 回归**。同时在新场景与接口探针中 **新登记 4 条真实缺陷（`DEF-017`～`DEF-020`：2 条 P1、2 条 P2）**，独立后端 `DEF-007` 在 `graph_rag@90be41c` 仍未修复。[2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md) · [脱敏证据](results/latest_run/20261217_94254e1_expansion/evidence.json)
+
 2026-12-13 在开发修复 DEF-014 后提测的 `feature/skills-system@94254e1`（相对 `77361fe` 仅改动 `src/document_agent/agent/kg_retrieve_node.py`）上，沿用 **`@DS-T0`（WorkBuddy `deepseek-v4.1-flash` 温度 0）** 主基线完成全部 4 项图谱联调定向复验（`KG-WORD 001/002`、`KG-NO-MATCH`、`KG-UNAVAILABLE`，4/4 全部通过；此前同日先实测拦截中间提交 `40d77fa` 两处边界问题并推动在 `94254e1` 补齐）。最后一个客户端遗留缺陷 **DEF-014 正式关闭**，至此已登记的 **15 条客户端缺陷实现 15/15（100%）全部清零**，放行合入 `develop`（GO）；独立后端 **DEF-007**（归属 `graph_rag` 仓库）继续单列跟踪，不阻塞客户端合入。[94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [三版本自动对比报告](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)
 
 2026-12-06～07 在开发 11 月 27 日提测的 `feature/skills-system@77361fe` 上，统一按与产品默认一致的 **WorkBuddy `deepseek-v4.1-flash` 温度 0（`@DS-T0`）** 基线完成 14 次真实复验与 8 项离线复检，并同步核对远端 `graph_rag@90fd60b`。经测试方审阅授权：**客户端 15 条缺陷中 14 条已直接复验通过并正式关闭**（DEF-001～006、008～013、015、016），仅 **DEF-014** 因计划器将输出标题派生词列入实体触发一票否决暂不能关闭；**DEF-007** 属独立后端 `graph_rag` 仍待修复，不阻塞客户端合入。另记录 `SK-003` 无 Skill 检索限额与 `CP-011` WorkBuddy 下 `rewrite_node` 缺纯文本兜底两项非阻塞观察项，不新开阻断缺陷。[77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [脱敏证据](results/latest_run/77361fe_verification/evidence.json)
@@ -24,7 +26,7 @@
 | DEF-004 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-002/003、SK-003 均控长去重落盘） | 新建 Word 文档级约束不完整 | CP-002、CP-003、SK-003 |
 | DEF-005 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-009 仅目标格变化，其余格式 0 改动） | 改单个单元格却改变其他格式 | CP-009 |
 | DEF-006 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-010 表格 9 格及正文整例通过） | 格式要求未完整应用到表格 | CP-010 |
-| DEF-007 | 建议P1 | **待修复（独立后端，不阻塞客户端合入）**；远端 `graph_rag@90fd60b` 尚未修 `neo4j_store.py` | 后端清空查询过滤条件 | 历史后端只读对照 |
+| DEF-007 | 建议P1 | **待修复（独立后端，不阻塞客户端合入）**；2026-12-17 核对远端 `graph_rag@90be41c`（12-16）仍未修 `neo4j_store.py:246,298,1687` | 后端清空查询过滤条件 | 历史后端只读对照 |
 | DEF-008 | 建议P1 | **已关闭**（`77361fe@DS-T0` 两条断连例均报错退出 1、0 产出无编造） | 连接失败后仍写作、保存并返回成功状态 | KG-WORD 002、KG-UNAVAILABLE |
 | DEF-009 | 建议P2 | **已关闭**（`77361fe@DS-T0` KG-NO-MATCH 精准拒答退出 1、0 产出） | 精确标识无匹配，仍保留其他来源并保存成功 | KG-NO-MATCH |
 | DEF-010 | 建议P1 | **已关闭**（`77361fe@DS-T0` 新建路径均稳定落盘；CP-011 改写缺兜底单列观察） | DeepSeek 写作产生无正文数据的段落，普通和 Skill 两组均无法生成 Word | SK-003、SK-004、CP-003 |
@@ -34,8 +36,12 @@
 | DEF-014 | 建议P1 | **已关闭**（`94254e1@DS-T0` KG-WORD 001 通过，落盘 172 字合规 Word，4 项图谱全通过） | 文档测试标识不是实体名，正常资料被判为未找到 | KG-WORD 001 |
 | DEF-015 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-010 原标题保持 Title、正文保持 Normal 且无大纲级） | 仅格式调整时把正文和原标题改为二级标题 | CP-010 |
 | DEF-016 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-002 按目标主题过滤受保护事实，不再误报 T1/L8） | 约束校验把用户排除的干扰数值列为必须保留 | CP-002 |
+| DEF-017 | 建议P1 | **待修复**（2026-12-17 新场景检出）；`retrieval_material.py:44` 将 `项目A/B` 均截断为 `项目`，修复阶段误报 `protected_fact_missing:10天` 致 0 产出 | 多行 Excel 写单对象被无关行数值卡死 | E-XLSX-MULTI |
+| DEF-018 | 建议P1 | **待修复**（2026-12-17 探针检出）；`fastapi==0.115.6` 下 `admin_routes.py:127` 204 注解抛 `AssertionError`，Web 后端整站无法启动 | Web 后端 204 路由返回注解不兼容 | Web/Admin 探针 |
+| DEF-019 | 建议P2 | **待修复**（2026-12-17 探针检出）；`service.py:191-196` 包模式未捕获 `SkillError`，重复创建 Skill 返回 500 而非 409 | Admin 重复创建同名 Skill 返回 500 | Web/Admin 探针 |
+| DEF-020 | 建议P2 | **待修复**（2026-12-17 新场景检出）；`new_doc_spec.py:768` 检出告警未回填，`new_doc_constraints.py:2081` 丢弃计划标题致无总标题 | 明确指定书名号标题未回填丢失总标题 | E-PDF-TABLE |
 
-[94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [94254e1 脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [历史报告与真实成果页](results/latest_run/README.md)
+[2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md) · [94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [94254e1 脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [历史报告与真实成果页](results/latest_run/README.md)
 
 ## 2. 完整记录规则
 
@@ -61,6 +67,8 @@
 具体执行与判定见[测试计划](test_plan_v1.0.28.md#执行控制与单次记录)。沿用DEF-001～DEF-006稳定编号，新问题顺序追加；没有产品修复、Issue创建或正式缺陷关闭。历史本机适配记录已随旧资料在项目外保留，不混算原作者产品缺陷。
 
 ## 4. 基线与证据
+
+- **新场景扩测与 Web/Admin 接口探针（2026-12-17）**：固定 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`（源码 0 修改），`@DS-T0` 基线完成 19 个独立新场景（20 场真机运行，通过 17/19；其中 `B04` 补齐 `CP-001/004/005/006` 4/4 通过，18 道标准题库达到 18/18）及 31 项 Web/`/admin`/飞书离线接口探针，并核对远端 `graph_rag@90be41c`。原 15 条客户端缺陷全部保持关闭，新登记 `DEF-017`～`DEF-020`。详见[2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md)与[脱敏 JSON](results/latest_run/20261217_94254e1_expansion/evidence.json)。
 
 - **核心验证收口定向复验（2026-12-13）**：固定 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`（相对 `77361fe` 仅修改 `src/document_agent/agent/kg_retrieve_node.py`），沿用 `@DS-T0`（WorkBuddy `deepseek-v4.1-flash` 温度 0）主基线与隔离 `graph_rag@4be13b9`（运行后已停库），完成全部 4 项图谱联调实测（`KG-WORD 001/002`、`KG-NO-MATCH`、`KG-UNAVAILABLE`，4/4 通过，输入与候选工作树干净）。正式关闭最后一条客户端遗留缺陷 DEF-014，客户端 15/15（100%）清零，放行合入 `develop`（独立后端 DEF-007 单列跟踪）。同日先对中间提交 `40d77fa` 实测拦截两处真实模型边界问题并在 `94254e1` 复验确认修复。详见[94254e1 复验报告](results/latest_run/94254e1_verification/README.md)、[脱敏 JSON](results/latest_run/94254e1_verification/evidence.json)与[三版本自动对比报告](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)。
 
@@ -491,6 +499,8 @@ patch表格重建及有限格式复制实现与原作者相同；已确认本机
 
 ### DEF-007 后端只读校验清空Cypher字符串条件造成漏查和超范围记录
 
+**2026-12-17 远端核对：仍待修复（不阻塞客户端合入）。** 远端 `graph_rag@90be41c`（2026-12-16）近期新增自动分类、防重复上传、备份、批量导入、检查点与影子库原子导入；核对 `graph_rag/neo4j_store.py` 确认 `assert_read_only`（第 246 行）仍在第 298 行返回剥离字面量后的 `compact`，并由 `run_read`（第 1687 行）直接执行。静态核对还发现 `find_entities` / `find_chunks` 调用 `db.index.fulltext.queryNodes('entity_fulltext' / 'chunk_fulltext', ...)` 含单引号索引名，经 `run_read` 也会被剥空为 `''` 进而触发 `try...except` 静默降级为普通 `CONTAINS` 扫描（单文档测试库靠兜底掩盖，多文档库会受影响）。
+
 **2026-12-06～07 远端核对：仍待修复（不阻塞客户端合入）。** 远端 `graph_rag@90fd60b`（2026-12-04）近期新增 PDF/OCR/PPT 导入及文档分类过滤，尚未修改 `neo4j_store.py` 中剥离字符串字面量并执行剥离后查询骨架的逻辑，继续在独立后端仓库跟踪。
 
 发现日期：2026-11-05。状态：已确认、待修复；建议P1，责任人待指派；Issue未创建。归属独立后端graph_rag，不把它当作document_agent源码已修复。后端仓库：https://gitee.com/why116600/graph_rag.git ，固定提交4be13b955c4c91a4a74b91a4912e861ef024cbf6。
@@ -627,6 +637,46 @@ patch表格重建及有限格式复制实现与原作者相同；已确认本机
 **依据。** 原 TXT 中 1 小时和 2 小时只出现在“T1的2小时、L8的1小时不适用于E2”，属于需求排除的干扰规则。日志的事实索引把它们与 E2 的 15 天、4 小时、75 天一同计入。修复稿遵守需求删去这两个数值，反而无法通过校验。缺字段名一项因修复稿未落盘，暂不判断是否属实。
 
 **回归要求。** 被用户排除的对象和规则中的数值不得列为必须保留的事实。复跑 CP-002，核对三个 E2 事实、字段名、160 字上限和无 T1/L8 混入。
+
+### DEF-017 多行 Excel 写单对象时，事实索引误把无关行数值判为缺失导致 0 产出
+
+2026-12-17 确认于 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`，用例 `E-XLSX-MULTI@DS-T0`（WorkBuddy `deepseek-v4.1-flash`，温度 0）。建议 P1，责任人待指派，Issue 未创建。
+
+**复现。** 使用最小合成多表 Excel [设备台账_v1.xlsx](results/latest_run/20261217_94254e1_expansion/fixtures/设备台账_v1.xlsx)（工作表 `在用设备` 含 `项目A: 6天/500元/林工`、`项目B: 10天/800元/周工`；工作表 `历史作废` 含 `项目A: 90天/9999元/旧管理员`），要求只依据 `在用设备` 写一份简短的《项目A借用说明》。检索阶段准确避开 `历史作废` 并提取 `项目A` 三项事实；但首稿因未设字数上限出现 7 处重复分句触发结构修复后，报 `文档结构校验失败且修复未通过：protected_fact_missing:10天`，退出 1、**0 产出**（`10天` 属于无关行 `项目B`）。
+
+**定位。** `src/document_agent/agent/retrieval_material.py:44` 硬编码 `_DEVICE_RE = re.compile(r"[A-Za-z]\d+")`（仅适配类似 `E2/T1/L8` 的短代号）。离线实测 `extract_fact_records` 将 `项目A` 与 `项目B` 均截断为 `subject='项目'`（`[('项目', '6天', ...), ('项目', '10天', ...), ('项目', '90天', ...)]`），导致 `new_doc_constraints.py:846`（`_protected_keys_for_topics`，原 `DEF-016` 修复）误将 `项目B` 的 `10天` 列为 `项目A` 的必写受保护事实。同类污染也在 `E-PDF-TABLE` 出现（`Model-Y` 的 `21天/5天` 混入 `【事实索引】`，仅因未触发修复未失败）。另 `_UNIT_RE`（`retrieval_material.py:45-47`）缺少 `元`/`万元`/`人` 等常见单位，`500元`/`320元` 未被索引。
+
+**回归要求。** 复跑 `E-XLSX-MULTI` 与 `E-PDF-TABLE`，确认仅保护目标对象事实且不将同表无关行或排除表数值判为缺失，稳定落盘合规 Word；同时确认 `CP-002`（`DEF-016`）无回退。
+
+### DEF-018 Web 后端 204 路由返回注解不兼容导致整站启动崩溃
+
+2026-12-17 确认于 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`，Web/Admin 离线探针（Python 3.11.7，`fastapi==0.115.6`）。建议 P1，责任人待指派，Issue 未创建。
+
+**复现。** 在满足 `pyproject.toml:32`（`fastapi>=0.100.0`）的 `fastapi==0.115.6` 环境下执行 `from document_agent.backend.app import app`，直接抛出 `AssertionError: Status code 204 must not have a response body`。因 `backend/app.py:35` 在模块顶层无条件导入 `create_admin_app`，整个 Web 服务（含 `/`、`/feishu`、`/admin`）无法启动。*(注：`requirements.txt:12` 锁定 `fastapi==0.116.1`，本次未在 `0.116.1` 上实测。)*
+
+**定位。** `src/document_agent/backend/admin_routes.py:3` 启用了 `from __future__ import annotations`，第 127～132 行 `@router.delete("/skills/{skill_id}", status_code=204)` 写成 `-> None` 且未返回 `Response(status_code=204)`。对照同仓库 `runtime_routes.py:90,150` 与 `feishu.py:617,692`，四处均正确写成 `-> Response` 并 `return Response(status_code=204)`。
+
+**回归要求。** 在 `fastapi==0.115.6` 及声明范围内正常导入并启动 `document_agent.backend.app`，`DELETE /admin/api/skills/{skill_id}` 返回 204 且无响应体。
+
+### DEF-019 POST /admin/api/skills 重复创建同名 Skill 返回 500 而非 409
+
+2026-12-17 确认于 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`，Web/Admin 离线探针（内存中绕过 `DEF-018` 后执行）。建议 P2，责任人待指派，Issue 未创建。
+
+**复现。** 连续两次通过 `POST /admin/api/skills` 提交相同 `id="qa_probe_skill"`（默认包模式）。第一次返回 `201`，第二次直接返回 **HTTP `500 Internal Server Error`**，后台抛出未捕获异常 `document_agent.skills.store.SkillError: Skill 目录已存在...；如需覆盖请加 --force`。
+
+**定位。** `src/document_agent/skills/admin/service.py:181-196`：单文件分支（183～184 行）检查 `target.exists()` 并抛 `AdminConflict`（由 `admin_app.py:47` 映射为 409 `SKILL_CONFLICT`）；但默认的包模式 `else:` 分支（191～196 行）直接调用 `save_skill_package()`，既未先检查目录存在性也未捕获 `SkillError`，而 `admin_app.py:40-66` 未注册 `SkillError` 处理器。
+
+**回归要求。** 重复调用 `POST /admin/api/skills` 返回 HTTP `409`（`SKILL_CONFLICT`），不返回 500 且不抛出未捕获 `SkillError`。
+
+### DEF-020 新建文档明确指定书名号标题，告警已检出但未回填导致成品丢失总标题
+
+2026-12-17 确认于 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`，用例 `E-PDF-TABLE@DS-T0`（WorkBuddy `deepseek-v4.1-flash`，温度 0）。建议 P2，责任人待指派，Issue 未创建。
+
+**复现。** 使用最小合成带表 PDF [收费标准_v1.pdf](results/latest_run/20261217_94254e1_expansion/fixtures/收费标准_v1.pdf)（含 `Model-X: 14天/320元/仅限内部演示`、`Model-Y: 21天/480元/需提前5天预约`），要求“只依据《收费标准_v1.pdf》写一份简短的《Model-X 规则摘要》”。成品 [Word](results/latest_run/20261217_94254e1_expansion/E-PDF-TABLE@DS-T0_PDF_表格_结果.docx) 中 `Model-X` 数字与备注全部准确且未混淆 `Model-Y`，但 **完全缺失总标题 `Model-X 规则摘要`**（首段直接为 `Heading 2: 设备范围与最长借期`），且正文重复出现“仅限内部演示”、两次“纯虚构演示”及两次来源标记（缺 `.pdf` 后缀）。
+
+**定位。** 意图阶段 `constraints.title` 为 `null` → `src/document_agent/agent/new_doc_spec.py:768` 已精准识别并打印 `【约束告警】疑似标题约束未解析：Model-X 规则摘要`，但仅告警不回填 → `src/document_agent/agent/new_doc_constraints.py:2081` 因 `explicit_title` 为空，直接丢弃模型大纲生成的标题并打印 `【结构】用户未指定总标题，忽略模型计划标题：Model-X 规则摘要`。
+
+**回归要求。** 复跑 `E-PDF-TABLE`，确认成品首段包含指定总标题 `Model-X 规则摘要`、数值准确且无明显重复句；同时确认未指定总标题时不会误强制插入标题。
 
 ## 5. 范围与剩余工作
 

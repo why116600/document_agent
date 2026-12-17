@@ -77,6 +77,18 @@ BATCH_CONFIGS = [
         "launch_records_path": ROOT / ".runtime/test_runs/20261213_94254e1/launch_records.jsonl",
         "offline_checks": "仅改 kg_retrieve_node.py，全量 4 项图谱实测",
     },
+    {
+        "batch_id": "B04",
+        "key": "94254e1_exp",
+        "branch": "feature/skills-system",
+        "commit": "94254e1",
+        "tested_date": date(2026, 12, 17),
+        "model_tag": "DeepSeek-V4.1-Flash (T=0)",
+        "evidence_path": ROOT / "test_docs/results/latest_run/20261217_94254e1_expansion/evidence.json",
+        "runtime_cases_dir": ROOT / ".runtime/test_runs/20261217_94254e1_batchA/cases",
+        "launch_records_path": ROOT / ".runtime/test_runs/20261217_94254e1_batchA/launch_records.jsonl",
+        "offline_checks": "补齐4题(18/18)+15项扩测+Web/Admin探针31项",
+    },
 ]
 
 # All 16 defects retained forever (closed rows stay visible for audit & workload proof)
@@ -144,12 +156,12 @@ DEFECTS_DATA: List[Dict[str, Any]] = [
     {
         "id": "DEF-007", "title": "独立后端只读安全校验剥离 Cypher 字符串字面量导致过滤失效",
         "branch": "graph_rag (main)", "severity": "P1", "tag": "独立后端-graph_rag", "blocker": "否（独立后端）",
-        "cases": "graph_rag只读对照", "found_date": date(2026, 11, 5), "fixed_date": None, "verified_date": date(2026, 12, 6),
-        "fixed_in": "未修复", "verified_ver": "graph_rag@90fd60b (12-04)",
+        "cases": "graph_rag只读对照", "found_date": date(2026, 11, 5), "fixed_date": None, "verified_date": date(2026, 12, 17),
+        "fixed_in": "未修复", "verified_ver": "graph_rag@90be41c (12-16)",
         "criteria": "neo4j_store.run_read 仅校验安全，不把剥离后的空字面量骨架当实际查询执行；等号/包含/阴性对照与原生一致",
         "status": "独立后端待修",
-        "verdict": "[2026-12-06 | graph_rag@90fd60b] 核对远端新增PDF/OCR/PPT与分类过滤，neo4j_store.py剥离逻辑尚未修复",
-        "artifact": "graph_rag/neo4j_store.py:240,268", "next_action": "由后端仓库单独排期修复，不阻塞客户端合入",
+        "verdict": "[2026-12-17 | graph_rag@90be41c] 远端新增分类/备份/批量导入/影子库，assert_read_only(246/298行)仍返回compact且run_read(1687行)执行；静态看全文索引名亦会被剥空降级",
+        "artifact": "graph_rag/neo4j_store.py:246,298,1687", "next_action": "由后端仓库单独排期修复，不阻塞客户端合入",
     },
     {
         "id": "DEF-008", "title": "知识图谱连接失败后继续写作并编造故障事实而报成功",
@@ -240,6 +252,46 @@ DEFECTS_DATA: List[Dict[str, Any]] = [
         "status": "已关闭",
         "verdict": "[2026-12-07 | 77361fe@DS-T0] 通过(task_success=1.0)：按目标主题过滤受保护事实生效，CP-002 一次落盘",
         "artifact": "new_doc_constraints.py / CP-002 Word", "next_action": "合入 develop 后归档",
+    },
+    {
+        "id": "DEF-017", "title": "多行 Excel 写单对象时，事实索引误把无关行数值判为缺失导致 0 产出",
+        "branch": "feature/skills-system", "severity": "P1", "tag": "客户端-新建/约束", "blocker": "是（新场景P1）",
+        "cases": "E-XLSX-MULTI", "found_date": date(2026, 12, 17), "fixed_date": None, "verified_date": date(2026, 12, 17),
+        "fixed_in": "未修复", "verified_ver": "feature/skills-system@94254e1",
+        "criteria": "仅提取/保护目标对象（如项目A）的数值事实，不再把同表无关行（项目B的10天）或作废表/Model-Y数值列为必写；E-XLSX-MULTI 稳定落盘",
+        "status": "待修复",
+        "verdict": "[2026-12-17 | 94254e1@DS-T0] FAIL：检索正确避开历史作废，但修复阶段报 protected_fact_missing:10天（退出1、0产出）；_DEVICE_RE 仅匹配 [A-Za-z]\\d+ 将项目A/B均截断为 subject='项目'（另 _UNIT_RE 缺元/万元等单位）",
+        "artifact": "retrieval_material.py:44 / new_doc_constraints.py:846 / fixtures/设备台账_v1.xlsx", "next_action": "待开发修复后复跑 E-XLSX-MULTI 与 E-PDF-TABLE",
+    },
+    {
+        "id": "DEF-018", "title": "Web 后端 DELETE /skills/{skill_id} 204 注解不兼容导致整站启动崩溃",
+        "branch": "feature/skills-system", "severity": "P1", "tag": "客户端-Web/Admin", "blocker": "是（Web启动）",
+        "cases": "Web/Admin 探针", "found_date": date(2026, 12, 17), "fixed_date": None, "verified_date": date(2026, 12, 17),
+        "fixed_in": "未修复", "verified_ver": "feature/skills-system@94254e1",
+        "criteria": "在 pyproject.toml 声明的 fastapi>=0.100.0（含 0.115.6）下正常导入并启动 document_agent.backend.app；DELETE 返回 204 无响应体",
+        "status": "待修复",
+        "verdict": "[2026-12-17 | 94254e1 | fastapi 0.115.6] FAIL：import backend.app 直接抛 AssertionError: Status code 204 must not have a response body；admin_routes.py:127-132 在 future annotations 下写 -> None（runtime_routes/feishu 均写 -> Response + return Response(204)），且 app.py:35 无条件顶层导入",
+        "artifact": "backend/admin_routes.py:3,127-132 / backend/app.py:35", "next_action": "待开发改为 -> Response 并返回 Response(status_code=204) 后复验",
+    },
+    {
+        "id": "DEF-019", "title": "POST /admin/api/skills 重复创建同名 Skill 返回 500 而非 409",
+        "branch": "feature/skills-system", "severity": "P2", "tag": "客户端-Web/Admin", "blocker": "否（P2）",
+        "cases": "Web/Admin 探针", "found_date": date(2026, 12, 17), "fixed_date": None, "verified_date": date(2026, 12, 17),
+        "fixed_in": "未修复", "verified_ver": "feature/skills-system@94254e1",
+        "criteria": "默认包模式下重复 POST /admin/api/skills 返回 HTTP 409（SKILL_CONFLICT），不返回 500 也不抛未捕获 SkillError",
+        "status": "待修复",
+        "verdict": "[2026-12-17 | 94254e1] FAIL：第二次创建同 id 返回 HTTP 500；service.py:191-196 包模式未检查存在/未捕获 SkillError（单文件分支 183-184 有 AdminConflict），admin_app.py 未映射 SkillError",
+        "artifact": "skills/admin/service.py:191-196 / admin_app.py:40-66", "next_action": "待开发捕获并转 AdminConflict 后复跑探针",
+    },
+    {
+        "id": "DEF-020", "title": "新建文档明确指定书名号标题，告警已检出但未回填导致成品丢失总标题",
+        "branch": "feature/skills-system", "severity": "P2", "tag": "客户端-新建/标题", "blocker": "否（P2）",
+        "cases": "E-PDF-TABLE", "found_date": date(2026, 12, 17), "fixed_date": None, "verified_date": date(2026, 12, 17),
+        "fixed_in": "未修复", "verified_ver": "feature/skills-system@94254e1",
+        "criteria": "明确要求《Model-X 规则摘要》时，成品首段应包含该总标题且正文无明显重复句（如“仅限内部演示”/虚构声明重复）",
+        "status": "待修复",
+        "verdict": "[2026-12-17 | 94254e1@DS-T0] FAIL：表格数字 14天/320元/仅限内部演示 准确，但 constraints.title=null；new_doc_spec.py:768 检出告警未回填，new_doc_constraints.py:2081 丢弃模型计划标题，成品首段直接 Heading 2 且含重复句",
+        "artifact": "new_doc_spec.py:768 / new_doc_constraints.py:2081 / E-PDF-TABLE@DS-T0_PDF_表格_结果.docx", "next_action": "待开发修复后复跑 E-PDF-TABLE",
     },
 ]
 
@@ -423,18 +475,24 @@ def build_excel(
     ws1.row_dimensions[2].height = 22
 
     # KPI Cards Row 4-6 (live formulas referencing 缺陷明细表! E=缺陷标记, O=当前状态)
+    client_total = sum(1 for d in DEFECTS_DATA if d["tag"].startswith("客户端"))
+    backend_total = len(DEFECTS_DATA) - client_total
     open_client_count = sum(1 for d in DEFECTS_DATA if d["tag"].startswith("客户端") and d["status"] == "待修复")
+    closed_client_count = client_total - open_client_count
+    p1_open = sum(1 for d in DEFECTS_DATA if d["tag"].startswith("客户端") and d["status"] == "待修复" and d["severity"] == "P1")
     kpi_specs = [
         ("A", "B", "登记缺陷总数（全保留）", f"=COUNTA(缺陷明细表!A2:A{last_def_row})", kpi_val_font, card_fill, "0",
-         "客户端15 + 独立后端1（关闭不删行）"),
-        ("C", "D", "客户端已关闭（共15条）", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"已关闭")', kpi_good_font, pass_fill, "0",
-         "DEF-001～006/008～016 全部闭环"),
-        ("E", "G", "客户端闭环率", f'=C5/(C5+COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复"))', kpi_good_font, pass_fill, "0.0%",
-         "453ea2f(0%) → 77361fe(93.3%) → 94254e1(100%)"),
-        ("H", "I", "客户端剩余阻塞", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复")',
+         f"客户端{client_total} + 独立后端{backend_total}（关闭不删行）"),
+        ("C", "D", f"客户端已关闭（共{client_total}条）", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"已关闭")', kpi_good_font, pass_fill, "0",
+         "原 DEF-001～006/008～016（15条）全部保持闭环"),
+        ("E", "G", "客户端闭环率", f'=C5/(C5+COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复"))',
+         (kpi_good_font if open_client_count == 0 else kpi_val_font),
+         (pass_fill if open_client_count == 0 else warn_fill), "0.0%",
+         "原15条已100%清零；12-17扩测新增4条待修（非旧bug回退）" if open_client_count else "全部清零"),
+        ("H", "I", "客户端待修复", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复")',
          (kpi_good_font if open_client_count == 0 else kpi_fail_font),
          (pass_fill if open_client_count == 0 else fail_fill), "0",
-         "已清零！具备合入 develop 条件（独立后端 DEF-007 单列）" if open_client_count == 0 else "仍有客户端待修项"),
+         "已清零！" if open_client_count == 0 else f"含 P1 {p1_open} 条 / P2 {open_client_count - p1_open} 条（DEF-017～020）"),
     ]
     ws1.row_dimensions[4].height, ws1.row_dimensions[5].height, ws1.row_dimensions[6].height = 20, 32, 20
     for c1, c2, lbl, formula, vfont, fill, num_fmt, sub_txt in kpi_specs:
@@ -488,17 +546,19 @@ def build_excel(
     ws1[f"A{r_note}"] = (
         f"注：按同一批 13 个配对用例追踪，硬性通过率三连跳：B01(453ea2f) {batch_stats[0]['paired_pass']}/13（{batch_stats[0]['paired_pass']/13*100:.1f}%）"
         f" → B02(77361fe) {batch_stats[1]['paired_pass']}/13（{batch_stats[1]['paired_pass']/13*100:.1f}%）"
-        f" → B03(94254e1，仅改 kg_retrieve_node.py 全量复测 4 项图谱 4/4 通过，结合 B02 未改动路径累计) {batch_stats[-1]['cumulative_paired_pass']}/13（{batch_stats[-1]['cumulative_paired_pass']/13*100:.1f}%），"
-        f"落盘/门禁合规率 100%（13/13），0 回归退化。"
+        f" → B03(94254e1，全量复测 4 项图谱 4/4 通过，累计) {batch_stats[-1]['cumulative_paired_pass']}/13（{batch_stats[-1]['cumulative_paired_pass']/13*100:.1f}%），"
+        f"0 回归退化。B04(94254e1, 12-17) 补齐 CP-001/004/005/006 4/4 通过，18 道标准题库新基线覆盖率达 18/18（100%）；"
+        f"同日另完成 15 项扩测（13/15 通过）与 Web/Admin 探针（31 项），新登记 DEF-017～020（详见 20261217_94254e1_expansion/README.md）。"
     )
     ws1[f"A{r_note}"].font = Font(name="Microsoft YaHei", size=9, color="475569")
     ws1[f"A{r_note}"].alignment = wrap_left
-    ws1.row_dimensions[r_note].height = 30
+    ws1.row_dimensions[r_note].height = 36
 
     # Section 2: Current Open Defects Quick View
     r_open = r_note + 2
     open_defs = [d for d in DEFECTS_DATA if d["status"] != "已关闭"]
-    ws1.cell(r_open, 1, f"二、当前未关闭缺陷速览（仅 {len(open_defs)} 条独立后端项，客户端 15/15 已全部关闭；完整历史保留在《缺陷明细表》）").font = sec_font
+    open_be = len(open_defs) - open_client_count
+    ws1.cell(r_open, 1, f"二、当前未关闭缺陷速览（共 {len(open_defs)} 条：客户端 {open_client_count} 条待修复 + 独立后端 {open_be} 条；完整历史保留在《缺陷明细表》）").font = sec_font
     ws1.row_dimensions[r_open].height = 24
     ws1.merge_cells(f"F{r_open+1}:I{r_open+1}")
     for ci, h in [(1, "编号"), (2, "所属分支"), (3, "是否阻塞合入"), (4, "发现日期"), (5, "最新复验日期"), (6, "问题摘要、代码定位与下一步动作")]:
@@ -637,21 +697,21 @@ def build_excel(
         ),
         (
             "3. 功能完善齐备\n（含外部入口/接口，必测）",
-            "文档读写、改写、Skill 基础对照、知识图谱检索已测；Word 模板（SK-007）11 月已完成离线发布/加载/分派检查。",
-            "补齐已开发但未测全的功能与外部入口：\n• Word 模板套用（SK-007，4 组，必测）：从离线推进到真机生成 Word 并核对排版；\n• 飞书入口（必测）：挑代表题从飞书发起，核对结果回传与报错提示；\n• 其他已暴露的扩展入口/接口（如 Web 端）同步抽测可用性。",
-            "前置：合入冒烟通过，且对应入口测试配置就绪。\n验收标准：模板真机生效；飞书主链路与报错提示完整可用。",
-            "待进一步补齐\n（必测）",
+            "12-17 已完成：Word 模板（SK-007 4/4 真机生效，页眉/页边距准确）、SK-006 无禁令防泄露（skill_cli 0 请求 / console 0 检索）、局部增删段、图片/超链接/合并格保真、4 步复合修改、以及 Web/Admin/飞书 31 项离线接口探针（检出 DEF-018/019）。",
+            "继续补齐剩余入口与格式：\n• Web 端真机全流程（上传→SSE日志→下载→并发409→历史恢复，待 DEF-018 修复后复验）；\n• 飞书入口端到端（必测，待飞书配置就绪）；\n• 多格式白名单补测（csv/json/md/合并格xlsx/旧doc·xls）。",
+            "前置：对应缺陷修复或入口配置就绪。\n验收标准：DEF-018/019 关闭；Web 与飞书主链路及异常提示完整可用。",
+            "进展中\n（模板已过）",
             warn_fill,
             warn_font,
         ),
         (
             "4. 实现准确\n（边界/泛化/多文档，必测）",
-            "14 道原题在最新代码上已验证准确；CP-001/004/005/006 仅在 10 月底老版测过（3 失败 1 待确认）；图谱仅在单文档下测过。",
-            "从“原题准”进一步测到“边界、换说法、多文档都准”：\n• 老 4 题新基线复验（CP-001/004/005/006）：拉满 18/18 新基线覆盖；\n• 改写/替换换说法变体（4 组）：等价表述、明确不改页眉页脚、换章节隔离表格、无原词不误改；\n• 多文档知识图谱检索（必测）：待后台修完 DEF-007 后先复验清零，再验多文档精确过滤、不漏查、不串来源。",
-            "前置：功能齐备项就绪；多文档项待后台 DEF-007 修复后触发。\n验收标准：18/18 新基线留档；排除区域 0 越界；DEF-007 关闭（总缺陷 16/16 清零）且多文档无漏查/串源。",
-            "待进一步深化\n（14/18→18/18）",
-            warn_fill,
-            warn_font,
+            "12-17 已完成：CP-001/004/005/006 新基线 4/4 通过（18/18 题库覆盖 100%！）；DEF-001/002 换说法 4/4 通过（含排除页眉页脚）；Excel 多表/带表 PDF 检出 DEF-017/020。",
+            "继续深化：\n• 多文档知识图谱检索（必测）：隔离图谱灌入 2～3 份相似/冲突文档，验证精确过滤、不漏查、不串来源（并待后台修完 DEF-007 后复验清零）；\n• 复杂 Word 改写深水区（排除页脚、同名章节、表格增删行、改写含图段落）；\n• 复验 DEF-017/020。",
+            "前置：多文档复验待后台 DEF-007 修复后收口。\n验收标准：18/18 保持绿灯；DEF-017/020/007 关闭且多文档无漏查/串源。",
+            "18/18 已齐\n（待多文档）",
+            obs_fill,
+            obs_font,
         ),
         (
             "5. 跟进新功能与扩展\n（迭代护航）",
@@ -908,7 +968,8 @@ def main() -> None:
     cases = re_eval.load_dataset()
 
     ordered_cases = [
-        "CP-002", "CP-003", "CP-007", "CP-008", "CP-009", "CP-010", "CP-012",
+        "CP-001", "CP-002", "CP-003", "CP-004", "CP-005", "CP-006",
+        "CP-007", "CP-008", "CP-009", "CP-010", "CP-012",
         "SK-003", "SK-004", "KG-WORD", "KG-NO-MATCH", "KG-UNAVAILABLE", "KG-WORD-DOWN",
         "CP-011",
     ]
@@ -1121,12 +1182,14 @@ def main() -> None:
 
     b1_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == "B01"}
     b2_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == "B02"}
-    b3_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] == "B03"}
+    b3_map = {r["case_id"]: r for r in flow_rows if r["batch_id"] in ("B03", "B04")}
 
     trs = []
     for cid in ordered_cases:
         r1, r2, r3 = b1_map.get(cid), b2_map.get(cid), b3_map.get(cid)
         latest = r3 or r2 or r1
+        if latest is None:
+            continue
         tags = "".join(f"<span class='tag'>{esc(latest[k])}</span>" for k in ("task_mode", "mechanism", "difficulty", "evidence_condition"))
         defs = " ".join(f"<span class='def-pill'>{esc(d)}</span>" for d in latest["defects"].split(",") if d and d != "—") or "<span class='muted'>—</span>"
         improved = (r3 and r3["delta_label"].startswith("修复转绿")) or (r2 and r2["delta_label"].startswith(("修复转绿", "流程改善")))
@@ -1177,7 +1240,7 @@ def main() -> None:
     <div class="chips">
       <span class="chip">模型：WorkBuddy DeepSeek-V4.1-Flash (T=0)</span>
       <span class="chip">M1 冻结题库：{esc(dataset_manifest['dataset_version'])} (18例: 15核心+10冒烟)</span>
-      <span class="chip">放行结论：GO（客户端 15/15 缺陷全部清零）</span>
+      <span class="chip">原15条客户端缺陷：15/15 清零（12-17 扩测新增 DEF-017～020）</span>
       <span class="chip">生成：{esc(datetime.now(TZ).strftime('%Y-%m-%d %H:%M'))}</span>
     </div>
   </div>
@@ -1193,7 +1256,7 @@ def main() -> None:
   <div class="card">
     <h2>逐例三版本离线自动重评分对比（B01 → B02 → B03）</h2>
     <table>
-      <thead><tr><th style="width:22%;">用例与四维标签</th><th style="width:10%;">关联缺陷</th><th style="width:22%;">B01 (453ea2f)</th><th style="width:23%;">B02 (77361fe)</th><th style="width:23%;">B03 (94254e1)</th></tr></thead>
+      <thead><tr><th style="width:22%;">用例与四维标签</th><th style="width:10%;">关联缺陷</th><th style="width:22%;">B01 (453ea2f)</th><th style="width:23%;">B02 (77361fe)</th><th style="width:23%;">B03/B04 (94254e1)</th></tr></thead>
       <tbody>{''.join(trs)}</tbody>
     </table>
   </div>

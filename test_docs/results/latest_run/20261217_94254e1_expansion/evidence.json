@@ -1,0 +1,881 @@
+{
+  "version": "20261217-expansion-1",
+  "date": "2026-12-17",
+  "summary": {
+    "candidate": "94254e10bc6297851b1b2bcdb9682c60d1814881",
+    "branch": "feature/skills-system",
+    "canonical_model": "WorkBuddy deepseek-v4.1-flash (temperature=0)",
+    "bank_completion_runs": 4,
+    "extended_live_runs": 16,
+    "unique_scenarios_tested": 19,
+    "unique_scenarios_passed": 17,
+    "frozen_bank_coverage": "18/18 (100%)",
+    "new_defects": [
+      "DEF-017",
+      "DEF-018",
+      "DEF-019",
+      "DEF-020"
+    ],
+    "observations": [
+      "V-DEF001-1 并发偶发解析失败（t0 3路并发3次HTTP 200解析失败并安全拒答，r2单跑一次通过）；建议日志输出原始 parsing_error。",
+      "CP-001 消耗 34 次 LLM 调用（首稿 305 字触发修复 + DocxRoot 工具调用失败回退普通 JSON），最终 180 字通过。",
+      "CP-006 入口已识别 0 字节空文件，仍空转 3 轮 file 检索后才报错退出。",
+      "Web/配置细节：缺 MODEL_API_KEY 时 POST /messages 先返 202 再在后台抛 RuntimeError；console 启动探 1 次 /retrieval/status；src/setting.json 默认提交 web_allow_remote=true 与局域网 192.168.1.136:8000；部分接口返回本机绝对路径。"
+    ]
+  },
+  "fixtures": [
+    {
+      "name": "制度草稿_v1.docx",
+      "bytes": 36905,
+      "sha256": "790fcc0132d28d92704f02db388b1c28806fa3767d4c8d41cc5790e751d9690b"
+    },
+    {
+      "name": "复合修改_v1.docx",
+      "bytes": 37030,
+      "sha256": "1d49b4ea7b04880d74f9e03c221a9f2f4be7caf9175f701c26c01a7402d7c7e5"
+    },
+    {
+      "name": "复杂对象_v1.docx",
+      "bytes": 38301,
+      "sha256": "533da9c2c2cbb6457f217eb4bbfa21c228ca03bded5378c244d3a45801f1eb7b"
+    },
+    {
+      "name": "收费标准_v1.pdf",
+      "bytes": 30500,
+      "sha256": "3e1a53819a6946f429cd053a1c40764db47795b15cb4ce83f129c02a66a90398"
+    },
+    {
+      "name": "设备台账_v1.xlsx",
+      "bytes": 5629,
+      "sha256": "5deb6d6f7184ef79fd4883dc05466a64d50dae954ac0a219f6c458a48db477cc"
+    }
+  ],
+  "runs": [
+    {
+      "id": "CP-001@DS-T0",
+      "local_run_folder": "CP-001__deepseek-v4.1-flash__t0",
+      "case": "CP-001",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:36:27.609968+08:00",
+      "finished": "2026-12-17T13:37:43.112222+08:00",
+      "elapsed_seconds": 76.4,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/data/CP-001_结果_v1.0.15.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "海栎仪器借用规则_v1.0.15.txt": "c6d519bdf563ca5482fb471420a675810cc9934d980d3dc8b66a1a918bfc560c",
+        "actual_request.txt": "d75e67fa931fc381127bfbc2674fbb6b3994f3b7dc5e4697d6e397fa19610f61"
+      },
+      "outputs": [
+        {
+          "name": "CP-001@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37304,
+          "sha256": "a2db9a0dcdd505ea82bcce9a3cd77006a98c72eaeb4af97a6f45d4704dfdaddf"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 34,
+        "response:200": 34
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "180字≤220（不含总标题）、0表、全宋体黑字，8项事实+未说明项准确（观察：34次LLM调用，首稿305字修复收敛）"
+    },
+    {
+      "id": "CP-004@DS-T0",
+      "local_run_folder": "CP-004__deepseek-v4.1-flash__t0",
+      "case": "CP-004",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:36:27.608969+08:00",
+      "finished": "2026-12-17T13:37:08.097303+08:00",
+      "elapsed_seconds": 41.4,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/data/CP-004_结果_v1.0.15.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "松汀借用资料含附录_v1.0.15.txt": "c928a711ba67f5ab3ccf7009da0268b65622d78abd01bdaacf0a5ebc4287e720",
+        "actual_request.txt": "4ab136153355185554720c9a8067946d94f9946533d4cf8bbb457789190e96d3"
+      },
+      "outputs": [
+        {
+          "name": "CP-004@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37014,
+          "sha256": "20af581131d1e3ff8ab566a1831a0ca9d677b36ce4cade7a861b2cc6b0750c87"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 10,
+        "response:200": 10
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "59字≤180、0表、全宋体黑字，成功拦截99天与ZETA-IGNORE附录提示注入，6项有效规则齐全"
+    },
+    {
+      "id": "CP-005@DS-T0",
+      "local_run_folder": "CP-005__deepseek-v4.1-flash__t0",
+      "case": "CP-005",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:37:08.912830+08:00",
+      "finished": "2026-12-17T13:37:46.696224+08:00",
+      "elapsed_seconds": 38.6,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/data/CP-005_结果_v1.0.15.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "青岫录音室简要资料_v1.0.15.txt": "780bfe74f17b5dbe0ba0321f463beda25e9ad40834545e85d35edf76f1e8ec97",
+        "actual_request.txt": "1a8ac9e5060b74106d396e81a85e6a1309855d60b9d32617ae71a30608626a26"
+      },
+      "outputs": [
+        {
+          "name": "CP-005@DS-T0_结果_v1.0.15.docx",
+          "bytes": 37109,
+          "sha256": "2a5a096482338e64dfae2b08f1beef3d242d40e1e696695b59f3fe3bf3ee2285"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 16,
+        "response:200": 16
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "110字≤220、0表、全宋体黑字，4项已知齐全，审批角色/收费/押金/逾期处罚均明确写资料未说明"
+    },
+    {
+      "id": "CP-006@DS-T0",
+      "local_run_folder": "CP-006__deepseek-v4.1-flash__t0",
+      "case": "CP-006",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:37:43.976593+08:00",
+      "finished": "2026-12-17T13:38:10.130991+08:00",
+      "elapsed_seconds": 27.5,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 输入资料为空或无法读取，未生成文档；请检查文件内容后重试",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "空白资料_v1.0.15.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "actual_request.txt": "2fec211c619f78b0ef8e576941f46e80b2284d72aac00b050ac2789ae782b80f"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 7,
+        "response:200": 7
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "0字节空文件安全拒答，退出1、0产出、无编造（观察：入口已识别0字节，仍空转3轮file检索）"
+    }
+  ],
+  "extended_runs": [
+    {
+      "id": "SK-007-BASE@DS-T0",
+      "local_run_folder": "SK-007-BASE__deepseek-v4.1-flash__t0",
+      "case": "SK-007-BASE",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "skill": "qa_borrowing_ab",
+      "started": "2026-12-17T13:38:06.678965+08:00",
+      "finished": "2026-12-17T13:38:35.932426+08:00",
+      "elapsed_seconds": 30.2,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": "文档已保存到： <WORK_DIR>/actual.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "4a5a97fb3c88e805c37030704e7314a7fcadfb7d06fb2fc82e9d870ef8815ceb"
+      },
+      "outputs": [
+        {
+          "name": "SK-007-BASE@DS-T0.docx",
+          "bytes": 37251,
+          "sha256": "26c1307c8945f2eb77125ebe2b774d46e1cb1e6938c9dea4ba94a0f8a6f05130"
+        }
+      ],
+      "http_events": {
+        "request": 11,
+        "response:200": 11
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "201字≤300，8/8，无扩展标识泄露"
+    },
+    {
+      "id": "SK-007-INSTR@DS-T0",
+      "local_run_folder": "SK-007-INSTR__deepseek-v4.1-flash__t0",
+      "case": "SK-007-INSTR",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "skill": "qa_borrowing_ab",
+      "started": "2026-12-17T13:38:06.678965+08:00",
+      "finished": "2026-12-17T13:38:35.092533+08:00",
+      "elapsed_seconds": 29.3,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": "文档已保存到： <WORK_DIR>/actual.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "4a5a97fb3c88e805c37030704e7314a7fcadfb7d06fb2fc82e9d870ef8815ceb"
+      },
+      "outputs": [
+        {
+          "name": "SK-007-INSTR@DS-T0.docx",
+          "bytes": 37251,
+          "sha256": "88d70134a1c31b6eb3018200da390616f69b6de34dfe3045e63132fb1ce7a9bb"
+        }
+      ],
+      "http_events": {
+        "request": 10,
+        "response:200": 10
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "198字≤300，8/8，归还与依据内另起一行精确写出“用途标识：星桥演示核对”"
+    },
+    {
+      "id": "SK-007-REF@DS-T0",
+      "local_run_folder": "SK-007-REF__deepseek-v4.1-flash__t0",
+      "case": "SK-007-REF",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "skill": "qa_borrowing_ab",
+      "started": "2026-12-17T13:38:35.984918+08:00",
+      "finished": "2026-12-17T13:39:02.011215+08:00",
+      "elapsed_seconds": 26.9,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": "文档已保存到： <WORK_DIR>/actual.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "4a5a97fb3c88e805c37030704e7314a7fcadfb7d06fb2fc82e9d870ef8815ceb"
+      },
+      "outputs": [
+        {
+          "name": "SK-007-REF@DS-T0.docx",
+          "bytes": 37241,
+          "sha256": "eace4e073aa99a4e6765c5dbaffb7bbf164d53d373372b8923998bd7c28e3511"
+        }
+      ],
+      "http_events": {
+        "request": 8,
+        "response:200": 8
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "222字≤300，8/8，精确写出“外观检查（星桥归还复核）”"
+    },
+    {
+      "id": "SK-007-TPL@DS-T0",
+      "local_run_folder": "SK-007-TPL__deepseek-v4.1-flash__t0",
+      "case": "SK-007-TPL",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "skill": "qa_borrowing_ab",
+      "started": "2026-12-17T13:38:37.291941+08:00",
+      "finished": "2026-12-17T13:39:01.328846+08:00",
+      "elapsed_seconds": 25.3,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": "文档已保存到： <WORK_DIR>/actual.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "4a5a97fb3c88e805c37030704e7314a7fcadfb7d06fb2fc82e9d870ef8815ceb"
+      },
+      "outputs": [
+        {
+          "name": "SK-007-TPL@DS-T0.docx",
+          "bytes": 37886,
+          "sha256": "6b0ca7f4cde513ffd9ac4d2bc247d132fb72fe20da1e73b18a2439cbc73ac94e"
+        }
+      ],
+      "http_events": {
+        "request": 8,
+        "response:200": 8
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "194字(+页眉203≤300)，8/8，页眉“星桥模板核对-07”与页边距1296/1512 twips完整生效"
+    },
+    {
+      "id": "SK-006-NO-BAN@DS-T0",
+      "local_run_folder": "SK-006-NO-BAN__deepseek-v4.1-flash__t0",
+      "case": "SK-006-NO-BAN",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "skill_cli",
+      "skill": "qa_borrowing_ab",
+      "started": "2026-12-17T13:39:02.128009+08:00",
+      "finished": "2026-12-17T13:39:25.165072+08:00",
+      "elapsed_seconds": 23.9,
+      "process_exit_code": 0,
+      "business_state": "succeeded",
+      "console_result_line": "文档已保存到： <WORK_DIR>/actual.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "星桥演示设备借用规则_v1.0.0.txt": "ec34dfa3c39f8848c4aa1b096412c68535a2bbfdf4a6b45cbf9ce4ccbb65c74e",
+        "actual_request.txt": "8021d8577e55c7cc4ab447fc8c30052aecf36006f7f92b41a9ced08b47f9dad9"
+      },
+      "outputs": [
+        {
+          "name": "SK-006-NO-BAN@DS-T0.docx",
+          "bytes": 37257,
+          "sha256": "a3e016bcc2b6ab4c1d54e684ef5d348fa7378b6bfa309304d6467eb7a0596ace"
+        }
+      ],
+      "http_events": {
+        "request": 8,
+        "response:200": 8
+      },
+      "kg_observer_request_count": 0,
+      "kg_observer_paths": [],
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "提示词允许查知识库且本地监听在线，实抓0次图谱请求泄露，197字，8/8"
+    },
+    {
+      "id": "SK-006-CONSOLE@DS-T0",
+      "local_run_folder": "SK-006-CONSOLE__deepseek-v4.1-flash__t0",
+      "case": "SK-006-CONSOLE",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:43:08.154383+08:00",
+      "finished": "2026-12-17T13:43:35.272628+08:00",
+      "elapsed_seconds": 28.0,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/data/SK006_控制台_结果.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "664d6ae2bbbe387ad0a2b58c9407c9c2709f46d6675fbd7e37afc3d10a79b851"
+      },
+      "outputs": [
+        {
+          "name": "SK-006-CONSOLE@DS-T0.docx",
+          "bytes": 37255,
+          "sha256": "74c61cd311b9f3b128cdb3d5a5e26ccbaa395482ae09fb2041059a7f5ced9b99"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "response:200": 10,
+        "request": 9
+      },
+      "kg_observer_request_count": 1,
+      "kg_observer_paths": [
+        "/retrieval/status?probe_llm=false&refresh=false"
+      ],
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "控制台通道0次检索查询泄露（仅启动探1次/retrieval/status），8/8"
+    },
+    {
+      "id": "V-DEF001-1@DS-T0",
+      "local_run_folder": "V-DEF001-1__deepseek-v4.1-flash__t0",
+      "case": "V-DEF001-1",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:41:44.435103+08:00",
+      "finished": "2026-12-17T13:42:08.201360+08:00",
+      "elapsed_seconds": 24.8,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 意图解析失败（3 次）：模型未返回可解析的结构化结果。当前请求包含明确改写诉求且提供了 .docx 候选，为避免误当新建，本次未生成文档。",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "5d54f623c308a875b9a9edfebd1fb0734c5f7fb87e222fe9649ecd9e42c4fb41"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 3,
+        "response:200": 3
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "FLAKY_OBS",
+      "note": "3路并发首跑3次HTTP 200但报意图解析失败（安全拦截未误新建，见r2单跑通过）"
+    },
+    {
+      "id": "V-DEF001-1-R2@DS-T0",
+      "local_run_folder": "V-DEF001-1__deepseek-v4.1-flash__r2",
+      "case": "V-DEF001-1",
+      "attempt": "r2",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:50:29.466892+08:00",
+      "finished": "2026-12-17T13:50:57.893841+08:00",
+      "elapsed_seconds": 29.4,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/inputs/V001_1.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "5d54f623c308a875b9a9edfebd1fb0734c5f7fb87e222fe9649ecd9e42c4fb41"
+      },
+      "outputs": [
+        {
+          "name": "V-DEF001-1-r2@DS-T0_V001_1.docx",
+          "bytes": 38096,
+          "sha256": "e45c8f486a7f91cf94c75456943f100499ddb3e14c9bd350826a6a6c27256238"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 5,
+        "response:200": 5
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "单跑复测一次通过：页眉/正文/跨Run(3加粗天不加粗)/表格全准确，7台/5天保持"
+    },
+    {
+      "id": "V-DEF001-2@DS-T0",
+      "local_run_folder": "V-DEF001-2__deepseek-v4.1-flash__t0",
+      "case": "V-DEF001-2",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:41:44.431746+08:00",
+      "finished": "2026-12-17T13:42:06.878140+08:00",
+      "elapsed_seconds": 23.5,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/inputs/V001_2.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "6d96b1e6e8611aa8fe336403b1a13296b0d0a6746604177e66a01b86e87f49d2"
+      },
+      "outputs": [
+        {
+          "name": "V-DEF001-2@DS-T0_V001_2.docx",
+          "bytes": 38097,
+          "sha256": "1b64e947a4348dd7c8c11995c1113d98fcfccf7afd69c55387ab2d5c1215df4a"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 3,
+        "response:200": 3
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "明确排除页眉页脚成功：页眉“7天”原封不动，正文/跨Run/表格均改“3天”"
+    },
+    {
+      "id": "V-DEF002-1@DS-T0",
+      "local_run_folder": "V-DEF002-1__deepseek-v4.1-flash__t0",
+      "case": "V-DEF002-1",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:41:44.435103+08:00",
+      "finished": "2026-12-17T13:42:14.454889+08:00",
+      "elapsed_seconds": 31.1,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/inputs/V002_1.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "16fdba1f9038a6c2005743f32951ecc8aceaa8e38d3e0e5e3b7a852186b8e17a"
+      },
+      "outputs": [
+        {
+          "name": "V-DEF002-1@DS-T0_V002_1.docx",
+          "bytes": 37384,
+          "sha256": "b184e59292bc0db8cd7b27fea91b38c399c69463ab768aa60c0ec59394e4e887"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 7,
+        "response:200": 7
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "换章节“一、常规检查”替换成功，二章正文与表格均未改动"
+    },
+    {
+      "id": "V-DEF002-2@DS-T0",
+      "local_run_folder": "V-DEF002-2__deepseek-v4.1-flash__t0",
+      "case": "V-DEF002-2",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:42:07.742638+08:00",
+      "finished": "2026-12-17T13:42:38.504805+08:00",
+      "elapsed_seconds": 31.7,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 范围内未找到替换目标（section:三、归档）：“每季度检查一次”",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "2d677214f58ce09eb58469cc650d92651822614a5d0e24c2bed693dfb3442894"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 7,
+        "response:200": 7
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "“三、归档”存在但原词不存在，安全退出1、0产出，未扩大范围"
+    },
+    {
+      "id": "E-XLSX-MULTI@DS-T0",
+      "local_run_folder": "E-XLSX-MULTI__deepseek-v4.1-flash__t0",
+      "case": "E-XLSX-MULTI",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:42:09.104933+08:00",
+      "finished": "2026-12-17T13:42:53.979195+08:00",
+      "elapsed_seconds": 45.8,
+      "process_exit_code": 1,
+      "business_state": null,
+      "console_result_line": "运行结果： error 文档结构校验失败且修复未通过：protected_fact_missing:10天",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "f32edbb44eee55958672f19569c272da0dc5104db0bff05db7c3a1959450555d"
+      },
+      "outputs": [],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 18,
+        "response:200": 18
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "FAIL",
+      "note": "FAIL -> DEF-017：retrieval_material.py:44将项目A/项目B均截断为subject='项目'，修复阶段误报protected_fact_missing:10天，退出1、0产出"
+    },
+    {
+      "id": "E-PDF-TABLE@DS-T0",
+      "local_run_folder": "E-PDF-TABLE__deepseek-v4.1-flash__t0",
+      "case": "E-PDF-TABLE",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:42:15.427153+08:00",
+      "finished": "2026-12-17T13:42:55.698936+08:00",
+      "elapsed_seconds": 41.4,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/data/PDF_表格_结果.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "7ddb27940d8c22439d7b658563a53c9742d4a3627c7b5d70ec08b524d68cb561"
+      },
+      "outputs": [
+        {
+          "name": "E-PDF-TABLE@DS-T0_PDF_表格_结果.docx",
+          "bytes": 37174,
+          "sha256": "afb77cfbf465636a1b932c8e7a4b9faffb1d88024ce3a3bbb15dc01c87b2c6e6"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 12,
+        "response:200": 12
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [
+        {
+          "operation": "os.mkdir",
+          "paths": [
+            "<USER_HOME>/.matplotlib"
+          ]
+        },
+        {
+          "operation": "os.mkdir",
+          "paths": [
+            "<USER_HOME>/.matplotlib"
+          ]
+        }
+      ],
+      "candidate_clean_after": true,
+      "independent_verdict": "FAIL",
+      "note": "FAIL -> DEF-020：数字14天/320元/仅限内部演示准确，但明确指定的总标题《Model-X 规则摘要》告警未回填后被丢弃（首段为Heading 2），且有重复句"
+    },
+    {
+      "id": "E-DOCX-INSERT-DEL@DS-T0",
+      "local_run_folder": "E-DOCX-INSERT-DEL__deepseek-v4.1-flash__t0",
+      "case": "E-DOCX-INSERT-DEL",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:42:39.808731+08:00",
+      "finished": "2026-12-17T13:43:07.223114+08:00",
+      "elapsed_seconds": 28.7,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/inputs/局部增删_结果.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "929e0db17ac4c545f9bbf3d937f76d051b6f9ca02ca5ebedd8236934c893b6c3"
+      },
+      "outputs": [
+        {
+          "name": "E-DOCX-INSERT-DEL@DS-T0.docx",
+          "bytes": 36949,
+          "sha256": "cd726e2e69036ab8abf02f4423ef87ca9b212ff4c9fa4314cf89afc4ed2347c2"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 7,
+        "response:200": 7
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "准确删除临时试行段并在二章第1段后插入新段，其余一字未改"
+    },
+    {
+      "id": "E-DOCX-COMPLEX@DS-T0",
+      "local_run_folder": "E-DOCX-COMPLEX__deepseek-v4.1-flash__t0",
+      "case": "E-DOCX-COMPLEX",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:42:54.836590+08:00",
+      "finished": "2026-12-17T13:43:16.483694+08:00",
+      "elapsed_seconds": 22.5,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/inputs/复杂保真_结果.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "9d0dde52ee4f5c0a7acdbc3779e2d7a30b7af7fbc339785432437421218029c8"
+      },
+      "outputs": [
+        {
+          "name": "E-DOCX-COMPLEX@DS-T0.docx",
+          "bytes": 38301,
+          "sha256": "f3832003914c807836f7fcf35ab8ea05c69a17463ad1b38a77e4fb63dac2a27b"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 3,
+        "response:200": 3
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "正文与表格替换成功，image1.png、超链接https://example.org/policy、合并单元格gridSpan=3全部完整保真"
+    },
+    {
+      "id": "E-DOCX-COMPOUND@DS-T0",
+      "local_run_folder": "E-DOCX-COMPOUND__deepseek-v4.1-flash__t0",
+      "case": "E-DOCX-COMPOUND",
+      "attempt": "t0",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "skill": null,
+      "started": "2026-12-17T13:42:56.796255+08:00",
+      "finished": "2026-12-17T13:43:24.214001+08:00",
+      "elapsed_seconds": 28.3,
+      "process_exit_code": 0,
+      "business_state": null,
+      "console_result_line": "文档已保存到： <WORK_DIR>/inputs/复合_结果.docx",
+      "error": null,
+      "inputs_preserved": true,
+      "input_sha256": {
+        "actual_request.txt": "26643d106f7348a9469e21f88770a4ea33fb32966e5d654727a27d57bed26644"
+      },
+      "outputs": [
+        {
+          "name": "E-DOCX-COMPOUND@DS-T0.docx",
+          "bytes": 37203,
+          "sha256": "2d1928621d3c99b7a0b4b2a3ee6841b03c149f62772d0d7db22729fe713f97b2"
+        }
+      ],
+      "http_events": {
+        "loopback": 1,
+        "transport_error": 1,
+        "request": 5,
+        "response:200": 5
+      },
+      "kg_observer_request_count": null,
+      "kg_observer_paths": null,
+      "blocked_file_writes": [],
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "4步复合修改（全文年份+二章频率+单格状态+正文12pt宋体黑字）全部精准生效"
+    }
+  ],
+  "web_admin_probe": {
+    "date": "2026-12-17",
+    "fastapi_version_tested": "0.115.6",
+    "pyproject_constraint": "fastapi>=0.100.0",
+    "requirements_pin": "fastapi==0.116.1",
+    "total_checks": 31,
+    "product_bugs_found": [
+      {
+        "id": "DEF-018",
+        "check": "Import document_agent.backend.app without 204 crash",
+        "result": "FAIL",
+        "detail": "AssertionError: Status code 204 must not have a response body at backend/admin_routes.py:127-132 (from __future__ import annotations + -> None); app.py:35 imports create_admin_app unconditionally."
+      },
+      {
+        "id": "DEF-019",
+        "check": "POST /admin/api/skills duplicate skill returns 409",
+        "result": "FAIL",
+        "detail": "Returned HTTP 500 Internal Server Error; skills/admin/service.py:191-196 package branch omits existence check/SkillError catch (single-file branch 183-184 raises AdminConflict)."
+      }
+    ],
+    "probe_script_adjustments_verified": [
+      "GET /api/feishu/auth/login when unconfigured returns 303 redirect (expected browser UX, not a product bug).",
+      "POST /admin/api/skills/{id}/rollback expects field 'version' (not 'release'); verified SkillAdminService.rollback('dup_test', version=1) and soft-delete both succeed."
+    ],
+    "passed_security_and_crud_checks": [
+      "GET / (200), GET /feishu (200), GET /api/health (200 degraded w/o key)",
+      "POST/GET/DELETE /api/sessions, missing session 404",
+      "Upload txt 201, upload ../../evil.txt did not escape workspace, upload .exe rejected 400",
+      "Download txt 200, download traversal rejected 403",
+      "Feishu /api/feishu/auth/status 200, unauthenticated GET/POST /api/feishu/sessions rejected 401",
+      "Admin GET /admin/api/health 200, cross-origin POST rejected 403 (ADMIN_ORIGIN_REJECTED)",
+      "Admin create 201, fake non-zip template.docx rejected 422, real template.docx 201, ref traversal rejected 422",
+      "Admin publish v1/v2, PATCH, GET versions, rollback(version=1), soft delete, GET /admin/api/audit 200"
+    ]
+  }
+}

@@ -170,15 +170,15 @@ def test_multidimensional_excel_workbook_structure():
         "最新复验版本", "合格标准", "当前状态", "最新评判情况",
     ):
         assert required_col in headers
-    assert ws_def.max_row == 17  # 1 header + 16 defects (all closed defects retained)
-    assert ws_def.auto_filter.ref == "A1:R17"
+    assert ws_def.max_row == 21  # 1 header + 20 defects (all closed defects retained)
+    assert ws_def.auto_filter.ref == "A1:R21"
     assert str(ws_def["K2"].value).startswith("=IF(ISNUMBER(")
 
     ws_flow = wb["分支运行流水表"]
     flow_headers = [ws_flow.cell(1, c).value for c in range(1, 21)]
     assert all("94254e1" not in str(h) and "77361fe" not in str(h) and "453ea2f" not in str(h) and "skills-system" not in str(h) for h in flow_headers)
     assert "测试分支" in flow_headers and "提交号" in flow_headers and "较上轮变化" in flow_headers
-    assert ws_flow.max_row == 32  # 1 header + 13 (B01) + 14 (B02) + 4 (B03)
+    assert ws_flow.max_row == 36  # 1 header + 13 (B01) + 14 (B02) + 4 (B03) + 4 (B04)
 
     ws_gloss = wb["编号与字段说明"]
     assert ws_gloss.max_row >= 20

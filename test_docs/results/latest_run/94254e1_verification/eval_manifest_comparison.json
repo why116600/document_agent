@@ -81,7 +81,7 @@
   "run_manifests": {
     "B01_453ea2f": {
       "manifest_id": "manifest-B01-453ea2f",
-      "created_at": "2026-12-14T00:02:14.722667+08:00",
+      "created_at": "2026-12-17T22:33:34.014907+08:00",
       "dataset_version": "v0.1",
       "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
       "agent_commit": "feature/skills-system@453ea2f40384897def336b134a659678692d3c37",
@@ -113,7 +113,7 @@
     },
     "B02_77361fe": {
       "manifest_id": "manifest-B02-77361fe",
-      "created_at": "2026-12-14T00:02:14.722667+08:00",
+      "created_at": "2026-12-17T22:33:34.014907+08:00",
       "dataset_version": "v0.1",
       "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
       "agent_commit": "77361fe43127f333f01299f5a88f8a1c28278bff",
@@ -146,7 +146,7 @@
     },
     "B03_94254e1": {
       "manifest_id": "manifest-B03-94254e1",
-      "created_at": "2026-12-14T00:02:14.722667+08:00",
+      "created_at": "2026-12-17T22:33:34.014907+08:00",
       "dataset_version": "v0.1",
       "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
       "agent_commit": "94254e10bc6297851b1b2bcdb9682c60d1814881",
@@ -166,6 +166,29 @@
       "concurrency": 1,
       "offline_checks_summary": "仅改 kg_retrieve_node.py，全量 4 项图谱实测",
       "notes": "branch=feature/skills-system, tested_date=2026-12-13"
+    },
+    "B04_94254e1": {
+      "manifest_id": "manifest-B04-94254e1_exp",
+      "created_at": "2026-12-17T22:33:34.014907+08:00",
+      "dataset_version": "v0.1",
+      "dataset_sha256": "8120ad2e625618ae419034c7cd37e6a04d2dee39bfc7d785c337dca9c8f1f065",
+      "agent_commit": "94254e10bc6297851b1b2bcdb9682c60d1814881",
+      "develop_base": "f8eaefbe0ecb0300cc5e82848fd29ee134ff9ce3",
+      "model": "DeepSeek-V4.1-Flash (T=0)",
+      "temperature": 0.0,
+      "endpoint": "https://www.workbuddy.cn/v2",
+      "graph_backend_snapshot": "graph_rag@4be13b9 (remote main verified at 90fd60b)",
+      "evaluator_version": "rule-eval-v0.2",
+      "judge_version": null,
+      "case_order": [
+        "CP-001",
+        "CP-004",
+        "CP-005",
+        "CP-006"
+      ],
+      "concurrency": 1,
+      "offline_checks_summary": "补齐4题(18/18)+15项扩测+Web/Admin探针31项",
+      "notes": "branch=feature/skills-system, tested_date=2026-12-17"
     }
   },
   "batch_stats": [
@@ -219,7 +242,24 @@
         "iqr": 31.8,
         "sum": 852.2
       }
+    },
+    {
+      "key": "94254e1_exp",
+      "tested_in_batch": 0,
+      "paired_n": 13,
+      "paired_pass": 0,
+      "cumulative_paired_pass": 12,
+      "calls_total": 122,
+      "calls_per_succ": 10.17,
+      "lat": {
+        "n": 13,
+        "p50": 68.8,
+        "q1": 51.9,
+        "q3": 83.7,
+        "iqr": 31.8,
+        "sum": 852.2
+      }
     }
   ],
-  "flow_records_count": 31
+  "flow_records_count": 35
 }
