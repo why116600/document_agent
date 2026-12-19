@@ -156,12 +156,12 @@ DEFECTS_DATA: List[Dict[str, Any]] = [
     {
         "id": "DEF-007", "title": "独立后端只读安全校验剥离 Cypher 字符串字面量导致过滤失效",
         "branch": "graph_rag (main)", "severity": "P1", "tag": "独立后端-graph_rag", "blocker": "否（独立后端）",
-        "cases": "graph_rag只读对照", "found_date": date(2026, 11, 5), "fixed_date": None, "verified_date": date(2026, 12, 17),
-        "fixed_in": "未修复", "verified_ver": "graph_rag@90be41c (12-16)",
-        "criteria": "neo4j_store.run_read 仅校验安全，不把剥离后的空字面量骨架当实际查询执行；等号/包含/阴性对照与原生一致",
+        "cases": "graph_rag只读对照 / 多文档联调", "found_date": date(2026, 11, 5), "fixed_date": None, "verified_date": date(2026, 12, 19),
+        "fixed_in": "未修复", "verified_ver": "graph_rag@4be13b9实测 / 90be41c源码核对",
+        "criteria": "neo4j_store.run_read 仅校验安全，不把剥离后的空字面量骨架当实际查询执行；等号/包含/阴性对照与原生一致，且 fulltext.queryNodes 索引名不被剥空",
         "status": "独立后端待修",
-        "verdict": "[2026-12-17 | graph_rag@90be41c] 远端新增分类/备份/批量导入/影子库，assert_read_only(246/298行)仍返回compact且run_read(1687行)执行；静态看全文索引名亦会被剥空降级",
-        "artifact": "graph_rag/neo4j_store.py:246,298,1687", "next_action": "由后端仓库单独排期修复，不阻塞客户端合入",
+        "verdict": "[2026-12-19 | 3文档真机实锤] 4题联调期间 graph_rag DEBUG 日志捕获 38 次 Neo4j 报错（实体19+分块19）：There is no such fulltext schema index: ''，每次 /retrieval/keywords 均静默降级；远端 90be41c(246/298/1687行)仍未修复",
+        "artifact": "graph_rag/neo4j_store.py:246,298,1687 / 20261219_94254e1_multidoc_kg/evidence.json", "next_action": "由后端仓库修复 assert_read_only 返回原语句后复验",
     },
     {
         "id": "DEF-008", "title": "知识图谱连接失败后继续写作并编造故障事实而报成功",
@@ -292,6 +292,26 @@ DEFECTS_DATA: List[Dict[str, Any]] = [
         "status": "待修复",
         "verdict": "[2026-12-17 | 94254e1@DS-T0] FAIL：表格数字 14天/320元/仅限内部演示 准确，但 constraints.title=null；new_doc_spec.py:768 检出告警未回填，new_doc_constraints.py:2081 丢弃模型计划标题，成品首段直接 Heading 2 且含重复句",
         "artifact": "new_doc_spec.py:768 / new_doc_constraints.py:2081 / E-PDF-TABLE@DS-T0_PDF_表格_结果.docx", "next_action": "待开发修复后复跑 E-PDF-TABLE",
+    },
+    {
+        "id": "DEF-021", "title": "知识图谱实体元数据“提及 N 次”被抽成必写事实，卡死文档校验致 0 产出",
+        "branch": "feature/skills-system", "severity": "P1", "tag": "客户端-知识图谱/事实", "blocker": "是（多文档P1）",
+        "cases": "KG-MULTI-CONFLICT, KG-MULTI-CROSS", "found_date": date(2026, 12, 19), "fixed_date": None, "verified_date": date(2026, 12, 19),
+        "fixed_in": "未修复", "verified_ver": "feature/skills-system@94254e1",
+        "criteria": "检索统计元数据（提及次数/相关度等）不得进入受保护业务事实索引，不得被模型写进正文，更不得触发 protected_fact_missing:1次/2次 阻断保存",
+        "status": "待修复",
+        "verdict": "[2026-12-19 | 94254e1@DS-T0] FAIL（双例复现）：kg_retrieve_node.py:1620 拼入“提及 {mentions} 次”，被 retrieval_material.py:45-47 抽成 1次/2次/5次；两例均在修复阶段报 protected_fact_missing:1次（及2次）退出1、0产出",
+        "artifact": "kg_retrieve_node.py:1620 / retrieval_material.py:45-47 / 20261219_94254e1_multidoc_kg/", "next_action": "待开发将检索元数据与事实索引隔离后复跑 3 文档联调",
+    },
+    {
+        "id": "DEF-022", "title": "多文档图谱 allow_only 漏过滤无关实体/关系，且伴随泛称词触发一票否决",
+        "branch": "feature/skills-system", "severity": "P1", "tag": "客户端-知识图谱/约束", "blocker": "是（多文档P1）",
+        "cases": "KG-MULTI-EXACT, KG-MULTI-CROSS", "found_date": date(2026, 12, 19), "fixed_date": None, "verified_date": date(2026, 12, 19),
+        "fixed_in": "未修复", "verified_ver": "feature/skills-system@94254e1",
+        "criteria": "allow_only 收窄时同步过滤无关实体与关系（不把星桥实体/数值漏进云杉）；强标识已命中收窄时，不被同句口语泛称（如“星桥新版资料”）一票否决",
+        "status": "待修复",
+        "verdict": "[2026-12-19 | 94254e1@DS-T0] FAIL（双例复现）：(1) kg_retrieve_node.py:1464-1530 _apply_allow_only 仅删 documents/chunks 漏删 entities/relations，KG-MULTI-CROSS 混入星桥实体与3天/10天；(2) KG-MULTI-EXACT 强标识 V2 已命中，仍因“星桥新版资料”一票否决退出1、0产出",
+        "artifact": "kg_retrieve_node.py:1212-1270,1464-1530 / 20261219_94254e1_multidoc_kg/", "next_action": "待开发补齐 allow_only 实体/关系过滤并区分强标识与泛称词后复跑",
     },
 ]
 
@@ -488,11 +508,11 @@ def build_excel(
         ("E", "G", "客户端闭环率", f'=C5/(C5+COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复"))',
          (kpi_good_font if open_client_count == 0 else kpi_val_font),
          (pass_fill if open_client_count == 0 else warn_fill), "0.0%",
-         "原15条已100%清零；12-17扩测新增4条待修（非旧bug回退）" if open_client_count else "全部清零"),
+         f"原15条已100%清零；12-17/19扩测新增{open_client_count}条待修（非旧bug回退）" if open_client_count else "全部清零"),
         ("H", "I", "客户端待修复", f'=COUNTIFS(缺陷明细表!E2:E{last_def_row},"客户端*",缺陷明细表!O2:O{last_def_row},"待修复")',
          (kpi_good_font if open_client_count == 0 else kpi_fail_font),
          (pass_fill if open_client_count == 0 else fail_fill), "0",
-         "已清零！" if open_client_count == 0 else f"含 P1 {p1_open} 条 / P2 {open_client_count - p1_open} 条（DEF-017～020）"),
+         "已清零！" if open_client_count == 0 else f"含 P1 {p1_open} 条 / P2 {open_client_count - p1_open} 条（DEF-017～022）"),
     ]
     ws1.row_dimensions[4].height, ws1.row_dimensions[5].height, ws1.row_dimensions[6].height = 20, 32, 20
     for c1, c2, lbl, formula, vfont, fill, num_fmt, sub_txt in kpi_specs:
@@ -548,7 +568,7 @@ def build_excel(
         f" → B02(77361fe) {batch_stats[1]['paired_pass']}/13（{batch_stats[1]['paired_pass']/13*100:.1f}%）"
         f" → B03(94254e1，全量复测 4 项图谱 4/4 通过，累计) {batch_stats[-1]['cumulative_paired_pass']}/13（{batch_stats[-1]['cumulative_paired_pass']/13*100:.1f}%），"
         f"0 回归退化。B04(94254e1, 12-17) 补齐 CP-001/004/005/006 4/4 通过，18 道标准题库新基线覆盖率达 18/18（100%）；"
-        f"同日另完成 15 项扩测（13/15 通过）与 Web/Admin 探针（31 项），新登记 DEF-017～020（详见 20261217_94254e1_expansion/README.md）。"
+        f"同日另完成 15 项扩测与 Web/Admin 探针（DEF-017～020）；12-19 完成 3 文档图谱联调 4 题（1/4 通过，新登记 DEF-021/022 并实锤 DEF-007 38 次全文索引降级）。"
     )
     ws1[f"A{r_note}"].font = Font(name="Microsoft YaHei", size=9, color="475569")
     ws1[f"A{r_note}"].alignment = wrap_left
@@ -706,12 +726,12 @@ def build_excel(
         ),
         (
             "4. 实现准确\n（边界/泛化/多文档，必测）",
-            "12-17 已完成：CP-001/004/005/006 新基线 4/4 通过（18/18 题库覆盖 100%！）；DEF-001/002 换说法 4/4 通过（含排除页眉页脚）；Excel 多表/带表 PDF 检出 DEF-017/020。",
-            "继续深化：\n• 多文档知识图谱检索（必测）：隔离图谱灌入 2～3 份相似/冲突文档，验证精确过滤、不漏查、不串来源（并待后台修完 DEF-007 后复验清零）；\n• 复杂 Word 改写深水区（排除页脚、同名章节、表格增删行、改写含图段落）；\n• 复验 DEF-017/020。",
-            "前置：多文档复验待后台 DEF-007 修复后收口。\n验收标准：18/18 保持绿灯；DEF-017/020/007 关闭且多文档无漏查/串源。",
-            "18/18 已齐\n（待多文档）",
-            obs_fill,
-            obs_font,
+            "12-17 已完成：18/18 标准题库齐平、4/4 换说法变体通过、Excel/PDF 检出 DEF-017/020；12-19 已完成：3 文档图谱联调 4 题（KG-MULTI-NOMATCH 通过，3 正向例检出 DEF-021/022，并实锤 DEF-007 38 次全文索引降级）。",
+            "继续深化与复验：\n• 待开发修复 DEF-017/020/021/022 后复跑多表 Excel、PDF 与 3 文档图谱；\n• 待后端修复 DEF-007 后切至新版 graph_rag 复验多文档全文索引与检索；\n• 复杂 Word 改写深水区（排除页脚、同名章节、表格增删行、改写含图段落）。",
+            "前置：对应缺陷修复后优先复验。\n验收标准：18/18 保持绿灯；DEF-017/020/021/022/007 关闭且 3 文档图谱 4/4 通过。",
+            "多文档已实测\n（待修复验）",
+            warn_fill,
+            warn_font,
         ),
         (
             "5. 跟进新功能与扩展\n（迭代护航）",
@@ -1240,7 +1260,7 @@ def main() -> None:
     <div class="chips">
       <span class="chip">模型：WorkBuddy DeepSeek-V4.1-Flash (T=0)</span>
       <span class="chip">M1 冻结题库：{esc(dataset_manifest['dataset_version'])} (18例: 15核心+10冒烟)</span>
-      <span class="chip">原15条客户端缺陷：15/15 清零（12-17 扩测新增 DEF-017～020）</span>
+      <span class="chip">原15条客户端缺陷：15/15 清零（12-17/19 扩测新增 DEF-017～022）</span>
       <span class="chip">生成：{esc(datetime.now(TZ).strftime('%Y-%m-%d %H:%M'))}</span>
     </div>
   </div>

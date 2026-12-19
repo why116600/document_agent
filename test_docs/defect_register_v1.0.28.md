@@ -1,5 +1,7 @@
 # document_agent 缺陷登记表 v1.0.28
 
+2026-12-19 在 `feature/skills-system@94254e1`（`@DS-T0`）与独立 3 文档隔离图谱库（`graph_rag@4be13b9`，3 篇相似/冲突文档全部入库就绪，跑完已停库）上执行 **4 题多文档图谱联调**（`KG-MULTI-EXACT`、`KG-MULTI-CROSS`、`KG-MULTI-CONFLICT`、`KG-MULTI-NOMATCH`）。结果：`KG-MULTI-NOMATCH` 干净拒答通过，**3 道正向多文档写作全部退出 1、0 产出**，新登记 **2 条 P1 缺陷（`DEF-021` 图谱元数据“提及 N 次”被当必写事实卡死校验、`DEF-022` 多文档 `allow_only` 漏过滤实体/关系且被伴随泛称一票否决）**；同时在 `graph_rag` DEBUG 日志中实时捕获 **38 次 Neo4j 全文索引报错降级（实体 19 + 分块 19）**，实锤 `DEF-007` 直接破坏每次 `/retrieval/keywords` 调用。[2026-12-19 多文档图谱报告](results/latest_run/20261219_94254e1_multidoc_kg/README.md) · [脱敏证据](results/latest_run/20261219_94254e1_multidoc_kg/evidence.json)
+
 2026-12-17 在 `feature/skills-system@94254e1`（`@DS-T0`）上开展新场景扩测与接口安全探针：共执行 **19 个独立新场景（含 `V-DEF001-1` 单跑复测共 20 场真机运行）** 及 **31 项 Web / `/admin` / 飞书离线接口探针**，并同步核对远端 `graph_rag@90be41c`（12-16）。结果：**`B04` 补齐 `CP-001/004/005/006` 4/4 通过，18 道标准题库新基线覆盖率达 18/18（100%）**；19 个新场景通过 **17/19**（含 `SK-007` 4 组模板真机生成、`SK-006` 无禁令防泄露、`DEF-001/002` 4 组换说法变体、局部增删段、图片/超链接/合并格保真、4 步复合修改）；**原 15 条客户端缺陷全部保持关闭，0 回归**。同时在新场景与接口探针中 **新登记 4 条真实缺陷（`DEF-017`～`DEF-020`：2 条 P1、2 条 P2）**，独立后端 `DEF-007` 在 `graph_rag@90be41c` 仍未修复。[2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md) · [脱敏证据](results/latest_run/20261217_94254e1_expansion/evidence.json)
 
 2026-12-13 在开发修复 DEF-014 后提测的 `feature/skills-system@94254e1`（相对 `77361fe` 仅改动 `src/document_agent/agent/kg_retrieve_node.py`）上，沿用 **`@DS-T0`（WorkBuddy `deepseek-v4.1-flash` 温度 0）** 主基线完成全部 4 项图谱联调定向复验（`KG-WORD 001/002`、`KG-NO-MATCH`、`KG-UNAVAILABLE`，4/4 全部通过；此前同日先实测拦截中间提交 `40d77fa` 两处边界问题并推动在 `94254e1` 补齐）。最后一个客户端遗留缺陷 **DEF-014 正式关闭**，至此已登记的 **15 条客户端缺陷实现 15/15（100%）全部清零**，放行合入 `develop`（GO）；独立后端 **DEF-007**（归属 `graph_rag` 仓库）继续单列跟踪，不阻塞客户端合入。[94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [三版本自动对比报告](results/latest_run/94254e1_verification/eval_comparison_453ea2f_to_94254e1.html)
@@ -26,7 +28,7 @@
 | DEF-004 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-002/003、SK-003 均控长去重落盘） | 新建 Word 文档级约束不完整 | CP-002、CP-003、SK-003 |
 | DEF-005 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-009 仅目标格变化，其余格式 0 改动） | 改单个单元格却改变其他格式 | CP-009 |
 | DEF-006 | 建议P2 | **已关闭**（`77361fe@DS-T0` CP-010 表格 9 格及正文整例通过） | 格式要求未完整应用到表格 | CP-010 |
-| DEF-007 | 建议P1 | **待修复（独立后端，不阻塞客户端合入）**；2026-12-17 核对远端 `graph_rag@90be41c`（12-16）仍未修 `neo4j_store.py:246,298,1687` | 后端清空查询过滤条件 | 历史后端只读对照 |
+| DEF-007 | 建议P1 | **待修复（独立后端，已实锤影响 `/retrieval/keywords`）**；12-19 3 文档联调捕获 38 次 `There is no such fulltext schema index: ''` 报错降级；远端 `90be41c` 仍未修 | 后端清空查询过滤条件及全文索引名 | 后端只读对照、3 文档联调 |
 | DEF-008 | 建议P1 | **已关闭**（`77361fe@DS-T0` 两条断连例均报错退出 1、0 产出无编造） | 连接失败后仍写作、保存并返回成功状态 | KG-WORD 002、KG-UNAVAILABLE |
 | DEF-009 | 建议P2 | **已关闭**（`77361fe@DS-T0` KG-NO-MATCH 精准拒答退出 1、0 产出） | 精确标识无匹配，仍保留其他来源并保存成功 | KG-NO-MATCH |
 | DEF-010 | 建议P1 | **已关闭**（`77361fe@DS-T0` 新建路径均稳定落盘；CP-011 改写缺兜底单列观察） | DeepSeek 写作产生无正文数据的段落，普通和 Skill 两组均无法生成 Word | SK-003、SK-004、CP-003 |
@@ -40,8 +42,10 @@
 | DEF-018 | 建议P1 | **待修复**（2026-12-17 探针检出）；`fastapi==0.115.6` 下 `admin_routes.py:127` 204 注解抛 `AssertionError`，Web 后端整站无法启动 | Web 后端 204 路由返回注解不兼容 | Web/Admin 探针 |
 | DEF-019 | 建议P2 | **待修复**（2026-12-17 探针检出）；`service.py:191-196` 包模式未捕获 `SkillError`，重复创建 Skill 返回 500 而非 409 | Admin 重复创建同名 Skill 返回 500 | Web/Admin 探针 |
 | DEF-020 | 建议P2 | **待修复**（2026-12-17 新场景检出）；`new_doc_spec.py:768` 检出告警未回填，`new_doc_constraints.py:2081` 丢弃计划标题致无总标题 | 明确指定书名号标题未回填丢失总标题 | E-PDF-TABLE |
+| DEF-021 | 建议P1 | **待修复**（2026-12-19 多文档检出）；`kg_retrieve_node.py:1620` 拼入 `提及 N 次` 被抽进事实索引，修复报 `protected_fact_missing:1次/2次` 致 0 产出 | 图谱元数据“提及 N 次”被当业务必写事实卡死校验 | KG-MULTI-CONFLICT、KG-MULTI-CROSS |
+| DEF-022 | 建议P1 | **待修复**（2026-12-19 多文档检出）；`_apply_allow_only` 漏删无关实体/关系导致跨文档串污染，且伴随泛称词“星桥新版资料”触发一票否决 | 多文档 `allow_only` 漏过滤实体/关系且被泛称一票否决 | KG-MULTI-EXACT、KG-MULTI-CROSS |
 
-[2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md) · [94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [94254e1 脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [历史报告与真实成果页](results/latest_run/README.md)
+[2026-12-19 多文档图谱报告](results/latest_run/20261219_94254e1_multidoc_kg/README.md) · [2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md) · [94254e1 收官复验](results/latest_run/94254e1_verification/README.md) · [94254e1 脱敏证据](results/latest_run/94254e1_verification/evidence.json) · [77361fe 收敛复验](results/latest_run/77361fe_verification/README.md) · [453ea2f 核验](results/latest_run/453ea2f_verification/README.md) · [历史报告与真实成果页](results/latest_run/README.md)
 
 ## 2. 完整记录规则
 
@@ -67,6 +71,8 @@
 具体执行与判定见[测试计划](test_plan_v1.0.28.md#执行控制与单次记录)。沿用DEF-001～DEF-006稳定编号，新问题顺序追加；没有产品修复、Issue创建或正式缺陷关闭。历史本机适配记录已随旧资料在项目外保留，不混算原作者产品缺陷。
 
 ## 4. 基线与证据
+
+- **多文档知识图谱检索联调（2026-12-19）**：固定 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`（源码 0 修改）与隔离 `graph_rag@4be13b9` + 独立 Neo4j 5.26.32（端口 17697/17484/18010，入库 3 份虚构相似/冲突文档并确认全部入库后执行，跑完已停库释放全部端口）。`@DS-T0` 实测 4 题：`KG-MULTI-NOMATCH` 通过，3 道正向全部失败（0 产出），新登记 `DEF-021`、`DEF-022`，并在 `graph_rag` DEBUG 日志实锤 `DEF-007` 触发 38 次全文索引报错降级。详见[2026-12-19 多文档图谱报告](results/latest_run/20261219_94254e1_multidoc_kg/README.md)与[脱敏 JSON](results/latest_run/20261219_94254e1_multidoc_kg/evidence.json)。
 
 - **新场景扩测与 Web/Admin 接口探针（2026-12-17）**：固定 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`（源码 0 修改），`@DS-T0` 基线完成 19 个独立新场景（20 场真机运行，通过 17/19；其中 `B04` 补齐 `CP-001/004/005/006` 4/4 通过，18 道标准题库达到 18/18）及 31 项 Web/`/admin`/飞书离线接口探针，并核对远端 `graph_rag@90be41c`。原 15 条客户端缺陷全部保持关闭，新登记 `DEF-017`～`DEF-020`。详见[2026-12-17 扩测报告](results/latest_run/20261217_94254e1_expansion/README.md)与[脱敏 JSON](results/latest_run/20261217_94254e1_expansion/evidence.json)。
 
@@ -499,6 +505,8 @@ patch表格重建及有限格式复制实现与原作者相同；已确认本机
 
 ### DEF-007 后端只读校验清空Cypher字符串条件造成漏查和超范围记录
 
+**2026-12-19 3 文档真机联调实锤（仍待修复）。** 在隔离 `graph_rag@4be13b9` 开启 DEBUG 日志运行 4 题多文档检索时，实时捕获 **38 次 Neo4j 报错降级（实体全文索引 19 次 + 分块全文索引 19 次）**：`全文检索实体/分块失败，退回包含匹配：Failed to invoke procedure db.index.fulltext.queryNodes: Caused by: java.lang.IllegalArgumentException: There is no such fulltext schema index: `（索引名被 `_strip_literals` 剥为空串 `''`）。实锤 `DEF-007` 不仅影响 `/ask`，也直接导致 `document_agent` 每次 `/retrieval/keywords` 全文索引打分全部失效降级。详见 [2026-12-19 脱敏证据](results/latest_run/20261219_94254e1_multidoc_kg/evidence.json)。
+
 **2026-12-17 远端核对：仍待修复（不阻塞客户端合入）。** 远端 `graph_rag@90be41c`（2026-12-16）近期新增自动分类、防重复上传、备份、批量导入、检查点与影子库原子导入；核对 `graph_rag/neo4j_store.py` 确认 `assert_read_only`（第 246 行）仍在第 298 行返回剥离字面量后的 `compact`，并由 `run_read`（第 1687 行）直接执行。静态核对还发现 `find_entities` / `find_chunks` 调用 `db.index.fulltext.queryNodes('entity_fulltext' / 'chunk_fulltext', ...)` 含单引号索引名，经 `run_read` 也会被剥空为 `''` 进而触发 `try...except` 静默降级为普通 `CONTAINS` 扫描（单文档测试库靠兜底掩盖，多文档库会受影响）。
 
 **2026-12-06～07 远端核对：仍待修复（不阻塞客户端合入）。** 远端 `graph_rag@90fd60b`（2026-12-04）近期新增 PDF/OCR/PPT 导入及文档分类过滤，尚未修改 `neo4j_store.py` 中剥离字符串字面量并执行剥离后查询骨架的逻辑，继续在独立后端仓库跟踪。
@@ -677,6 +685,26 @@ patch表格重建及有限格式复制实现与原作者相同；已确认本机
 **定位。** 意图阶段 `constraints.title` 为 `null` → `src/document_agent/agent/new_doc_spec.py:768` 已精准识别并打印 `【约束告警】疑似标题约束未解析：Model-X 规则摘要`，但仅告警不回填 → `src/document_agent/agent/new_doc_constraints.py:2081` 因 `explicit_title` 为空，直接丢弃模型大纲生成的标题并打印 `【结构】用户未指定总标题，忽略模型计划标题：Model-X 规则摘要`。
 
 **回归要求。** 复跑 `E-PDF-TABLE`，确认成品首段包含指定总标题 `Model-X 规则摘要`、数值准确且无明显重复句；同时确认未指定总标题时不会误强制插入标题。
+
+### DEF-021 知识图谱实体元数据“提及 N 次”被抽成必写事实，卡死文档校验致 0 产出
+
+2026-12-19 确认于 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`，用例 `KG-MULTI-CONFLICT@DS-T0`、`KG-MULTI-CROSS@DS-T0`（3 篇虚构文档隔离图谱库）。建议 P1，责任人待指派，Issue 未创建。
+
+**复现。** 在 3 文档隔离图谱库（[3 份种子文档](results/latest_run/20261219_94254e1_multidoc_kg/seed_docs/)）下运行多文档检索写作：`KG-MULTI-CONFLICT` 与 `KG-MULTI-CROSS` 的 `【事实索引】` 均出现大量检索元数据数值 `'1次'`、`'2次'`、`'5次'`。首稿触发结构修复后，两例均因成品正文未写入“1次 / 2次”分别报错 `文档结构校验失败且修复未通过：fact_coverage_missing:负责人；protected_fact_missing:1次；protected_fact_missing:2次（共 4 项）` 与 `protected_fact_missing:1次（共 4 项）`，均退出 1、**0 产出**。*(另在前期 2 文档试跑中，模型甚至被误导把“星桥项目提及2次……提及1次”直接写进了正式 Word 正文。)*
+
+**定位。** `src/document_agent/agent/kg_retrieve_node.py:1620`（`_fmt_entity`）把图谱统计计数拼成 `【实体】名称（类型｜提及 {mentions} 次｜...）` 注入 `retrieved_content`；随后 `src/document_agent/agent/retrieval_material.py:45-47`（`_UNIT_RE` 含 `次`）将其提取为业务受保护事实，最终在 `new_doc_constraints.py` 修复校验阶段把正常省略内部元数据的文档一票否决。
+
+**回归要求。** 检索统计元数据（`提及 N 次`、`相关度` 等）不得进入受保护业务事实索引，也不应污染用户正文；修复后复跑 `KG-MULTI-CONFLICT` 与 `KG-MULTI-CROSS`，验证稳定落盘且事实准确。
+
+### DEF-022 多文档图谱 `allow_only` 漏过滤无关实体/关系，且伴随泛称词触发一票否决
+
+2026-12-19 确认于 `feature/skills-system@94254e10bc6297851b1b2bcdb9682c60d1814881`，用例 `KG-MULTI-EXACT@DS-T0`、`KG-MULTI-CROSS@DS-T0`（3 篇虚构文档隔离图谱库）。建议 P1，责任人待指派，Issue 未创建。
+
+**复现与定位（两处联动问题）。**
+1. **`allow_only` 漏过滤实体与关系导致跨文档污染（`kg_retrieve_node.py:1464-1530`）**：`_apply_allow_only` 在 1521～1529 行仅删除了 `documents` 和 `chunks`，**未同步过滤 `entities` 和 `relations`**。`KG-MULTI-CROSS` 明确 `只允许=['KG-DEMO-20261219-YS']`，首轮收窄分块后仍将“星桥项目”“演示一组/二组”“星桥演示设备借用规则 v2.0.0”实体和关系全量带入写作素材（`【事实索引】` 混入 `3天`/`10天`/`1个工作日`），检索智能体自身日志亦明确记录结果中混入星桥干扰项。
+2. **强标识已命中仍被伴随口语泛称一票否决（`kg_retrieve_node.py:1212-1270`）**：`KG-MULTI-EXACT` 指令写“只通过远程知识图谱检索测试标识为 `KG-DEMO-20261219-V2` 的星桥新版资料”。约束提取得到 `只允许=['KG-DEMO-20261219-V2', '星桥新版资料']`；虽然强标识 `KG-DEMO-20261219-V2` 已精准命中并收窄到唯一新版文档（`按 allow_only 收窄证据：{'chunks': 2, 'documents': 2}`），仍因伴随泛称 `"星桥新版资料"` 未逐字出现在原文中，报 `知识图谱中未找到指定标识：星桥新版资料；为避免用其他资料冒充结果，本次未生成文档`，退出 1、**0 产出**。*(附记观察：当需求写“排除 v1.0.0”且新版文档写有“替代 v1.0.0”时，朴素子串 `exclude` 也会把新版文档一并误删。)*
+
+**回归要求。** `allow_only` 收窄时同步清理不属于允许文档/分块的无关实体与关系；强标识已命中收窄时不被同句伴随泛称一票否决。修复后复跑 3 文档 4 例（`KG-MULTI-EXACT/CROSS/CONFLICT/NOMATCH`），要求 3 正向例无串源落盘且 `KG-MULTI-NOMATCH` 仍干净拒答。
 
 ## 5. 范围与剩余工作
 

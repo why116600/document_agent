@@ -170,8 +170,8 @@ def test_multidimensional_excel_workbook_structure():
         "最新复验版本", "合格标准", "当前状态", "最新评判情况",
     ):
         assert required_col in headers
-    assert ws_def.max_row == 21  # 1 header + 20 defects (all closed defects retained)
-    assert ws_def.auto_filter.ref == "A1:R21"
+    assert ws_def.max_row == 23  # 1 header + 22 defects (all closed defects retained)
+    assert ws_def.auto_filter.ref == "A1:R23"
     assert str(ws_def["K2"].value).startswith("=IF(ISNUMBER(")
 
     ws_flow = wb["分支运行流水表"]

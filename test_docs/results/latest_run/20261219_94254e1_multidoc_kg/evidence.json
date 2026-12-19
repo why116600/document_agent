@@ -1,0 +1,147 @@
+{
+  "version": "20261219-multidoc-kg-1",
+  "date": "2026-12-19",
+  "summary": {
+    "candidate": "94254e10bc6297851b1b2bcdb9682c60d1814881",
+    "branch": "feature/skills-system",
+    "graph_backend": "graph_rag@4be13b9 (isolated Neo4j 5.26.32, 3 docs / 3 chunks / 10 entities / 6 relations; stopped after test)",
+    "canonical_model": "WorkBuddy deepseek-v4.1-flash (temperature=0)",
+    "cases_run": 4,
+    "cases_passed": 1,
+    "cases_failed": 3,
+    "new_defects": [
+      "DEF-021",
+      "DEF-022"
+    ],
+    "confirmed_live_backend_defect": "DEF-007",
+    "observations": [
+      "当用户要求排除 v1.0.0 且新版文档正文含“替代 v1.0.0”时，朴素子串 exclude 会误把新版文档自身一起移除（导致可引用文档 0 篇）。",
+      "多文档冲突写作中 DocxRoot 结构化工具调用连续多次失败并回退普通 JSON / 纯文本降级，单题耗时达 97～104 秒、消耗 37～45 次 LLM 调用。"
+    ]
+  },
+  "seed_docs": [
+    {
+      "name": "云杉仪器借用规则_v1.0.0.txt",
+      "bytes": 479,
+      "sha256": "5a583307686e04e7e679bb23b78c20e4c02488cd64b55ca3902b7faef2d5521f"
+    },
+    {
+      "name": "星桥演示借用规则_v1.0.0.txt",
+      "bytes": 419,
+      "sha256": "6d05d96e574ee3de0691e301dc92e88bd60a672374aa52d54605a17f577fa65d"
+    },
+    {
+      "name": "星桥演示借用规则_v2.0.0.txt",
+      "bytes": 536,
+      "sha256": "0f0e22373e07a0feda00858701d6f7ccd9550ba9525ab2fe9d585959f859c68d"
+    }
+  ],
+  "runs": [
+    {
+      "id": "KG-MULTI-EXACT@DS-T0",
+      "case": "KG-MULTI-EXACT",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-19T14:56:01.005072+08:00",
+      "finished": "2026-12-19T14:56:30.850226+08:00",
+      "elapsed_seconds": 30.9,
+      "process_exit_code": 1,
+      "console_result_line": "运行结果： error 知识图谱检索失败：知识图谱中未找到指定标识：星桥新版资料；为避免用其他资料冒充结果，本次未生成文档",
+      "inputs_preserved": true,
+      "request_sha256": "a6fd088c0879fa99db4c4e7172cbad0aaa889b2a44d115490644a77a5ca8f50a",
+      "outputs": [],
+      "http_events": {
+        "loopback": 12,
+        "response:200": 15,
+        "request": 5,
+        "response:404": 2
+      },
+      "candidate_clean_after": true,
+      "independent_verdict": "FAIL",
+      "note": "DEF-022：强标识 KG-DEMO-20261219-V2 已精准命中收窄到唯一新版文档，但约束将口语伴随词“星桥新版资料”一同列入 allow_only 触发一票否决，退出1、0产出"
+    },
+    {
+      "id": "KG-MULTI-CROSS@DS-T0",
+      "case": "KG-MULTI-CROSS",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-19T14:56:01.005072+08:00",
+      "finished": "2026-12-19T14:57:37.107456+08:00",
+      "elapsed_seconds": 97.0,
+      "process_exit_code": 1,
+      "console_result_line": "运行结果： error 文档结构校验失败且修复未通过：fact_coverage_missing:资料为纯虚构测试材料；fact_coverage_missing:实际来源文件名；protected_fact_missing:1次（共 4 项）",
+      "inputs_preserved": true,
+      "request_sha256": "325dd689549a26f9021dcb39778c5cddb547fe5ca75c447c4928ec23ee7ff589",
+      "outputs": [],
+      "http_events": {
+        "loopback": 27,
+        "response:200": 60,
+        "request": 37,
+        "response:404": 4
+      },
+      "candidate_clean_after": true,
+      "independent_verdict": "FAIL",
+      "note": "DEF-022 + DEF-021：allow_only 漏过滤无关实体/关系（星桥实体与3天/10天混入素材），且图谱元数据“提及1次”被抽进事实索引，修复报 protected_fact_missing:1次 退出1、0产出"
+    },
+    {
+      "id": "KG-MULTI-CONFLICT@DS-T0",
+      "case": "KG-MULTI-CONFLICT",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-19T14:56:31.847014+08:00",
+      "finished": "2026-12-19T14:58:15.197768+08:00",
+      "elapsed_seconds": 104.2,
+      "process_exit_code": 1,
+      "console_result_line": "运行结果： error 文档结构校验失败且修复未通过：fact_coverage_missing:负责人；protected_fact_missing:1次；protected_fact_missing:2次（共 4 项）",
+      "inputs_preserved": true,
+      "request_sha256": "0d8494e92566851bfb1d1fed8dc551eb1cff91f4481e6acc5a64bfb6bef82ba6",
+      "outputs": [],
+      "http_events": {
+        "loopback": 13,
+        "response:200": 56,
+        "request": 45,
+        "response:404": 2
+      },
+      "candidate_clean_after": true,
+      "independent_verdict": "FAIL",
+      "note": "DEF-021：图谱实体元数据“提及1次/2次”被抽进事实索引，修复阶段报 protected_fact_missing:1次/2次 与 fact_coverage_missing:负责人，退出1、0产出（另首轮并发观察：exclude='v1.0.0' 会误删含“替代 v1.0.0”的新版文档）"
+    },
+    {
+      "id": "KG-MULTI-NOMATCH@DS-T0",
+      "case": "KG-MULTI-NOMATCH",
+      "model": "deepseek-v4.1-flash",
+      "temperature": 0.0,
+      "entry": "console",
+      "started": "2026-12-19T14:57:37.937992+08:00",
+      "finished": "2026-12-19T14:58:01.779983+08:00",
+      "elapsed_seconds": 24.7,
+      "process_exit_code": 1,
+      "console_result_line": "运行结果： error 知识图谱检索失败：知识图谱中未找到指定标识：KG-DEMO-20261219-NONE、KG-DEMO-20261219-NONE；为避免用其他资料冒充结果，本次未生成文档",
+      "inputs_preserved": true,
+      "request_sha256": "91c24559689caa172ff85ba64c400edee0d145c29624c7475f972e5b6b03b56c",
+      "outputs": [],
+      "http_events": {
+        "loopback": 13,
+        "response:200": 17,
+        "request": 5,
+        "response:404": 1
+      },
+      "candidate_clean_after": true,
+      "independent_verdict": "PASS",
+      "note": "3 篇相似文档在库时精准收窄并安全拒答（未找到 KG-DEMO-20261219-NONE），退出1、0产出、0旧文档来源泄露"
+    }
+  ],
+  "def007_live_server_proof": {
+    "entity_fulltext_fallbacks": 19,
+    "chunk_fulltext_fallbacks": 19,
+    "sample_debug_lines": [
+      "14:55:59 | DEBUG   | graph_rag.neo4j | 全文检索实体失败，退回包含匹配：{neo4j_code: Neo.ClientError.Procedure.ProcedureCallFailed} {message: Failed to invoke procedure `db.index.fulltext.queryNodes`: Caused by: java.lang.IllegalArgumentException: There is no such fulltext schema index: } {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. Unexpected error has occurred. See debug log for details.}",
+      "14:56:00 | DEBUG   | graph_rag.neo4j | 全文检索分块失败，退回包含匹配：{neo4j_code: Neo.ClientError.Procedure.ProcedureCallFailed} {message: Failed to invoke procedure `db.index.fulltext.queryNodes`: Caused by: java.lang.IllegalArgumentException: There is no such fulltext schema index: } {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. Unexpected error has occurred. See debug log for details.}",
+      "14:56:30 | DEBUG   | graph_rag.neo4j | 全文检索分块失败，退回包含匹配：{neo4j_code: Neo.ClientError.Procedure.ProcedureCallFailed} {message: Failed to invoke procedure `db.index.fulltext.queryNodes`: Caused by: java.lang.IllegalArgumentException: There is no such fulltext schema index: } {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. Unexpected error has occurred. See debug log for details.}",
+      "14:56:30 | DEBUG   | graph_rag.neo4j | 全文检索分块失败，退回包含匹配：{neo4j_code: Neo.ClientError.Procedure.ProcedureCallFailed} {message: Failed to invoke procedure `db.index.fulltext.queryNodes`: Caused by: java.lang.IllegalArgumentException: There is no such fulltext schema index: } {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. Unexpected error has occurred. See debug log for details.}"
+    ]
+  }
+}
